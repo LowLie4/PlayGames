@@ -40,7 +40,7 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 7 | 🍉 Lluvia de cosas | Esquivar | Caen sandías, yunques y rocas; sus sombras avisan. Dos vidas; aguanta más que nadie. |
 | 8 | 🎨 Pintura | Territorio | Pinta el suelo pisándolo; chapuzón con A y botes de pintura. Más casillas gana. |
 | 9 | 🥔 Patata bomba | Caos | Pasa la patata tocando a otro antes de que estalle. El último que quede gana. |
-| 10 | 🐑 Cuenta ovejas | Observación | Cuenta solo los animales pedidos. Exacto 3 puntos, a uno 2, a dos 1. |
+| 10 | 🐑 Cuenta ovejas | Observación | Oleadas de animales mezclados (pastan, van y vienen, se esconden tras arbustos). Cuenta solo la especie pedida; a veces la pregunta es sorpresa. Exacto 5, a uno 3, a dos 2, a tres 1. |
 | 11 | 🔍 El intruso | Observación | Encuentra el objeto distinto (color, postura, tamaño o detalle). Fallar te deja sin ronda. |
 | 12 | 🎈 Globos | Puntería | Mirilla propia: globos normales +1, dorados +3, enfadados −3. |
 | 13 | 🥁 Ritmo | Ritmo | Pulsa al compás cuando la nota llega al tambor: perfecto 3, bien 1, pulsar sin nota −1. |

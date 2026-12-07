@@ -6,7 +6,7 @@ import secuencia, { PH as SQ, SQ_START, litAt, showTime } from '../js/minigames/
 import lluvia, { LL_LIVES } from '../js/minigames/lluvia.js';
 import pintura, { cellOf, PI_SPLASH_CD } from '../js/minigames/pintura.js';
 import patata from '../js/minigames/patata.js';
-import ovejas, { ovejasPlan, animalX, pointsFor, PH as OV } from '../js/minigames/ovejas.js';
+import ovejas, { ovejasPlan, animalX, isGrazing, pointsFor, PH as OV } from '../js/minigames/ovejas.js';
 import intruso, { PH as IN } from '../js/minigames/intruso.js';
 import globos, { balloonPos } from '../js/minigames/globos.js';
 import ritmo, { judge } from '../js/minigames/ritmo.js';
@@ -79,14 +79,36 @@ test('ovejas: la respuesta es el número de animales pedidos y todos salen antes
       for (const a of r.animals) assert.equal(animalX(a, r.watch), null);
     }
   }
-  assert.deepEqual([pointsFor(7, 7), pointsFor(8, 7), pointsFor(5, 7), pointsFor(1, 7)], [3, 2, 1, 0]);
+  assert.deepEqual([pointsFor(7, 7), pointsFor(8, 7), pointsFor(5, 7), pointsFor(4, 7), pointsFor(1, 7)], [5, 3, 2, 1, 0]);
   const sim = ovejas.createSim(1, [0, 1]);
   run(sim, sim.round.watch + 0.05);
   assert.equal(sim.ph, OV.ANSWER);
   sim.action(0, { k: 'ans', ri: 0, n: sim.round.answer });
   sim.action(1, { k: 'ans', ri: 0, n: sim.round.answer + 1 });
   run(sim, 0.6);
-  assert.deepEqual([sim.P[0].score, sim.P[1].score], [3, 2]);
+  assert.deepEqual([sim.P[0].score, sim.P[1].score], [5, 3]);
+});
+
+test('ovejas: oleadas, animales que pastan, despistes que se parecen y alguna pregunta sorpresa', () => {
+  let sorpresas = 0, pastan = 0, dosLados = 0, objetivos = new Set();
+  for (let seed = 0; seed < 40; seed++) {
+    const plan = ovejasPlan(seed);
+    plan.forEach((r, ri) => {
+      assert.ok(r.waves.length >= 3);
+      objetivos.add(r.target);
+      if (r.surprise) { sorpresas++; assert.equal(ri, 2); }
+      if (new Set(r.animals.map((a) => a.dir)).size > 1) dosLados++;
+      for (const a of r.animals) {
+        if (a.pd < 0) continue;
+        pastan++;
+        // mientras pasta no se mueve
+        const t0 = a.t + a.pd / a.v + 0.01;
+        assert.ok(isGrazing(a, t0));
+        assert.equal(animalX(a, t0), animalX(a, t0 + a.pt * 0.8));
+      }
+    });
+  }
+  assert.ok(sorpresas > 5 && pastan > 50 && dosLados > 40 && objetivos.size >= 4, `${sorpresas} ${pastan} ${dosLados} ${objetivos.size}`);
 });
 
 test('intruso: el primero en encontrarlo gana más y fallar te deja sin ronda', () => {

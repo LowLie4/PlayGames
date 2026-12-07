@@ -1,6 +1,6 @@
 // Vista de Cuenta ovejas: prado con un camino; los animales cruzan y los jugadores miran desde la valla.
 import { THREE, mat, makeAvatars, animateAnimal, makeAnimal, makeLabel } from '../render.js';
-import { PH, SPECIES, animalX, OV_X } from './ovejas.js';
+import { PH, SPECIES, animalX, isGrazing, OV_X } from './ovejas.js';
 
 function makeSheep(black) {
   const g = new THREE.Group();
@@ -39,7 +39,36 @@ function makeChick() {
   return g;
 }
 
+function makeGoat() {
+  const g = new THREE.Group();
+  const fur = mat('#e8e2d4');
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.6, 4, 10), fur);
+  body.rotation.z = Math.PI / 2;
+  body.position.y = 0.8;
+  body.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), fur);
+  head.position.set(0.68, 1.12, 0);
+  head.scale.set(1.3, 1, 0.85);
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.25, 6), mat('#b8ad98'));
+  beard.position.set(0.82, 0.85, 0);
+  beard.rotation.z = Math.PI;
+  g.add(body, head, beard);
+  for (const z of [-0.12, 0.12]) {
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.32, 6), mat('#6d5c4b'));
+    horn.position.set(0.55, 1.4, z);
+    horn.rotation.z = 0.6;
+    g.add(horn);
+  }
+  for (const [x, z] of [[0.35, 0.18], [0.35, -0.18], [-0.35, 0.18], [-0.35, -0.18]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.55, 6), mat('#8a7f6e'));
+    leg.position.set(x, 0.27, z);
+    g.add(leg);
+  }
+  return g;
+}
+
 function makeCritter(sp) {
+  if (sp === 4) return makeGoat();
   if (sp === 0) return makeSheep(false);
   if (sp === 3) return makeSheep(true);
   if (sp === 2) return makeChick();
@@ -98,7 +127,8 @@ export function createView(ctx) {
     signKey = text;
     sc.fillStyle = '#fff6e0'; sc.fillRect(0, 0, 512, 128);
     sc.fillStyle = color; sc.textAlign = 'center'; sc.textBaseline = 'middle';
-    sc.font = `${text.length > 22 ? 40 : 52}px Lilita One, sans-serif`;
+    let size = 52;
+    do { sc.font = `${size}px Lilita One, sans-serif`; size -= 4; } while (size > 20 && sc.measureText(text).width > 480);
     sc.fillText(text, 256, 68);
     signTex.needsUpdate = true;
   }
@@ -130,10 +160,21 @@ export function createView(ctx) {
 
   gfx.camPos.set(0, 7.2, 13.5);
   gfx.camLook.set(0, 0.6, -0.5);
-  let critters = [], builtFor = -1, time = 0, lastPh = -1, guess = 0, lastBaa = 0;
+  let critters = [], bushes = [], builtFor = -1, time = 0, lastPh = -1, guess = 0, lastBaa = 0, nextWave = 0;
 
   function build() {
     for (const c of critters) { W.remove(c.g); c.g.traverse((o) => o.isMesh && o.geometry.dispose()); }
+    for (const b of bushes) { W.remove(b); b.geometry.dispose(); }
+    // Arbustos dentro del prado que tapan a los que pasan por detrás
+    bushes = sim.round.bushes.map((b) => {
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(b.r, 0), mat('#4caf50'));
+      m.position.set(b.x, b.r * 0.75, b.z);
+      m.scale.set(1.3, 1, 1);
+      m.castShadow = true;
+      W.add(m);
+      return m;
+    });
+    nextWave = 0;
     critters = sim.round.animals.map((a) => {
       const g = makeCritter(a.sp);
       g.visible = false;
@@ -171,29 +212,40 @@ export function createView(ctx) {
   function update(dt, inp = {}, playing) {
     time += dt;
     if (builtFor !== sim.ri) build();
-    const sp = SPECIES[sim.round.target];
+    const r = sim.round;
+    const sp = SPECIES[r.target];
+    const hidden = r.surprise && sim.ph === PH.WATCH; // pregunta sorpresa: aún no se sabe qué contar
+    const q = `¿${sp.f ? 'Cuántas' : 'Cuántos'} ${sp.name} han pasado?`;
     if (sim.ph !== lastPh) {
       lastPh = sim.ph;
-      if (sim.ph === PH.WATCH) { ctx.ui.prompt(`¡Cuenta ${sp.f ? 'las' : 'los'} ${sp.name.toUpperCase()}!`); guess = 0; valEl.textContent = '0'; }
-      else if (sim.ph === PH.ANSWER) { ctx.ui.prompt(canAnswer() ? `¿${sp.f ? 'Cuántas' : 'Cuántos'} ${sp.name} han pasado?` : ''); ctx.sfx('go'); }
-      else {
-        const r = sim.round;
+      if (sim.ph === PH.WATCH) {
+        ctx.ui.prompt(hidden ? '❓ ¡Cuéntalos TODOS! La pregunta llega al final' : `¡Cuenta ${sp.f ? 'las' : 'los'} ${sp.name.toUpperCase()}!`);
+        if (hidden) ctx.ui.big('¡PREGUNTA SORPRESA!', '#f15bb5');
+        guess = 0; valEl.textContent = '0';
+      } else if (sim.ph === PH.ANSWER) {
+        ctx.ui.prompt(canAnswer() ? q : '');
+        if (r.surprise) ctx.ui.big(`¿${sp.name.toUpperCase()}?`, '#f15bb5');
+        ctx.sfx('go');
+      } else {
         ctx.ui.prompt(`Eran ${r.answer} ${sp.name}`);
         ctx.ui.big(`¡${r.answer}!`, '#ffd23f');
         const me = sim.P[selfPid];
-        if (me) ctx.sfx(me.last >= 2 ? 'good' : me.last === 1 ? 'pick' : 'bad');
-        if (me && me.last === 3) gfx.confetti(60);
+        if (me) ctx.sfx(me.last >= 3 ? 'good' : me.last >= 1 ? 'pick' : 'bad');
+        if (me && me.last === 5) gfx.confetti(60);
       }
     }
-    paintSign(sim.ph === PH.REVEAL ? `Eran ${sim.round.answer} ${sp.name}` : `Cuenta: ${sp.name.toUpperCase()}`, sim.round.target === 3 ? '#3b3b4a' : '#9b5de5');
-    // Animales
+    paintSign(sim.ph === PH.REVEAL ? `Eran ${r.answer} ${sp.name}` : hidden ? '¿ ? ? ?' : `Cuenta: ${sp.name.toUpperCase()}`, hidden ? '#f15bb5' : r.target === 3 ? '#3b3b4a' : '#9b5de5');
+    // Animales (en oleadas)
     const t = sim.ph === PH.WATCH ? sim.phT : 999;
+    if (sim.ph === PH.WATCH && nextWave < r.waves.length && t >= r.waves[nextWave]) { nextWave++; ctx.sfx('whoosh'); }
     for (const c of critters) {
       const x = animalX(c.a, t);
       c.g.visible = x !== null;
       if (x === null) continue;
-      if (!c.in) { c.in = true; if ((c.a.sp === 0 || c.a.sp === 3) && time - lastBaa > 0.5) { lastBaa = time; ctx.sfx('baa'); } }
-      c.g.position.set(x, Math.abs(Math.sin(time * c.a.v * 1.8 + c.a.z)) * 0.25, c.a.z);
+      if (!c.in) { c.in = true; if ((c.a.sp === 0 || c.a.sp === 3 || c.a.sp === 4) && time - lastBaa > 0.5) { lastBaa = time; ctx.sfx('baa'); } }
+      const grazing = isGrazing(c.a, t);
+      c.g.position.set(x, grazing ? 0 : Math.abs(Math.sin(time * c.a.v * 1.8 + c.a.z)) * 0.25, c.a.z);
+      c.g.rotation.z = grazing ? -0.3 + Math.sin(time * 6 + c.a.z) * 0.05 : 0;
     }
     // Selector
     const showBox = canAnswer();
@@ -206,8 +258,8 @@ export function createView(ctx) {
     for (const pid of sim.pids) {
       const p = sim.P[pid];
       avatars[pid].visible = p.active;
-      animateAnimal(avatars[pid], time, { happy: sim.ph === PH.REVEAL && p.last >= 2, sad: sim.ph === PH.REVEAL && p.last === 0 });
-      if (sim.ph === PH.REVEAL) setTag(pid, p.ans >= 0 && p.ans < 99 ? `${p.ans} → +${p.last}` : '—', p.last === 3 ? '#3ec300' : p.last ? '#ffd23f' : '#ff5a5f');
+      animateAnimal(avatars[pid], time, { happy: sim.ph === PH.REVEAL && p.last >= 3, sad: sim.ph === PH.REVEAL && p.last === 0 });
+      if (sim.ph === PH.REVEAL) setTag(pid, p.ans >= 0 && p.ans < 99 ? `${p.ans} → +${p.last}` : '—', p.last === 5 ? '#3ec300' : p.last ? '#ffd23f' : '#ff5a5f');
       else if (sim.ph === PH.ANSWER) setTag(pid, p.ans >= 0 ? (pid === selfPid ? `✔ ${p.ans}` : '✔') : '…', p.ans >= 0 ? '#3ec300' : '#ffffff');
       else setTag(pid, '');
     }

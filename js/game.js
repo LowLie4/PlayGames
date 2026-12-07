@@ -375,7 +375,9 @@ export class Game {
   }
 
   hostEnter(phase) {
-    const dur = phase === PHASE.PLAY ? byId(currentGameId(this.match)).duration + 3 : PHASE_TIME[phase] ?? 0;
+    // En juego, el tope real es holgado (un móvil lento simula más despacio que el reloj);
+    // el tope normal lo marca el reloj de la simulación en tick().
+    const dur = phase === PHASE.PLAY ? byId(currentGameId(this.match)).duration * 1.6 + 5 : PHASE_TIME[phase] ?? 0;
     this.enterPhase(phase, phase === PHASE.LOBBY ? 0 : dur);
     if (this.net) this.net.send('partida', this.matchMsg());
   }
@@ -601,6 +603,7 @@ export class Game {
         }
       }
       cur.sim.step(dt, inputs);
+      if (cur.sim.t > cur.def.duration + 2) cur.sim.done = true; // tope por si un minijuego no termina solo
       if (this.tickN % SNAP_EVERY === 0 && this.mode !== 'solo') this.net.send('snap', [cur.key, cur.sim.snapshot()]);
       if (cur.sim.done) this.hostFinishMinigame();
     } else {

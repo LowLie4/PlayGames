@@ -1,8 +1,20 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.1';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.4.1',
+    fecha: '2026-12-07',
+    cambios: [
+      'Cuenta ovejas renovado: los animales llegan en oleadas (con rezagados), más despacio y más mezclados.',
+      'Especie a contar y despistes al azar en cada ronda; en las difíciles, los que más se parecen (ovejas blancas, negras y cabras nuevas).',
+      'Animales que se paran a pastar, que vienen por los dos lados y arbustos que los tapan.',
+      'Pregunta sorpresa en la última ronda (a veces): no sabes qué contar hasta el final.',
+      'Más margen al puntuar: exacto 5, por uno 3, por dos 2, por tres 1.',
+      'El tope de tiempo de cada minijuego usa el reloj de la simulación: un móvil lento ya no corta la partida antes de tiempo.',
+    ],
+  },
   {
     version: '0.4.0',
     fecha: '2026-12-07',

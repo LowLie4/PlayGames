@@ -1,60 +1,101 @@
-// OVEJAS — cuenta cuántos animales de la especie pedida cruzan el prado.
-// Tres rondas cada vez más liosas. Exacto = 3 puntos, a uno = 2, a dos = 1.
+// OVEJAS — por el prado pasan oleadas de animales mezclados. Cuenta SOLO los de la especie pedida.
+// Tres rondas al azar y cada vez más liosas: animales que se paran a pastar, que vienen por los dos lados,
+// arbustos que los tapan y, a veces, una pregunta sorpresa que no se conoce hasta el final.
+// Puntos: exacto 5, a uno 3, a dos 2, a tres 1.
 import { makeRng, mixSeed } from '../rng.js';
 import { rankEntries } from '../points.js';
 import { clamp, r3, syncTime } from './common.js';
 
+// ¡Solo crece al final! (el índice viaja en el plan)
 export const SPECIES = [
-  { id: 'oveja', name: 'ovejas', f: true },
+  { id: 'oveja', name: 'ovejas blancas', f: true },
   { id: 'cerdo', name: 'cerditos', f: false },
   { id: 'pollito', name: 'pollitos', f: false },
   { id: 'negra', name: 'ovejas negras', f: true },
+  { id: 'cabra', name: 'cabras', f: true },
 ];
+// Con quién se confunde cada especie (los despistes de las rondas difíciles)
+const LOOKALIKE = { 0: [4, 3, 1], 1: [2, 0], 2: [1, 0], 3: [0, 4], 4: [0, 3] };
+const TARGETS = [[0, 1, 2], [0, 1, 2, 4], [3, 4, 0]];
 export const OV_ANSWER = 6;
-export const OV_REVEAL = 3;
-export const OV_LEAD = 1.4; // segundos antes de que entre el primer animal
-export const OV_X = 12; // los animales cruzan de -X a X
+export const OV_REVEAL = 2.8;
+export const OV_X = 11; // los animales cruzan de -X a X
+export const OV_ROUNDS = 3;
 export const PH = { WATCH: 0, ANSWER: 1, REVEAL: 2 };
 
-const ROUNDS = [
-  { target: 0, others: [1], n: [6, 9], extra: [3, 5], dur: 8, both: false },
-  { target: 1, others: [0, 2], n: [7, 11], extra: [7, 9], dur: 9, both: false },
-  { target: 3, others: [0, 1], n: [6, 10], extra: [10, 13], dur: 10, both: true },
-];
-export const OV_ROUNDS = ROUNDS.length;
-
-/** Plan: por ronda, especie objetivo, respuesta y lista de animales {t, z, v, sp, dir}. */
+/**
+ * Plan por ronda: {target, answer, animals, waves (instantes), bushes, surprise, watch}.
+ * Animal: {t, z, v, sp, dir, pd (distancia donde se para a pastar, -1 = no), pt (segundos parado)}.
+ */
 export function ovejasPlan(seed) {
   const rng = makeRng(mixSeed(seed, 'ovejas'));
-  return ROUNDS.map((cfg) => {
-    const count = rng.int(cfg.n[0], cfg.n[1]);
-    const extra = rng.int(cfg.extra[0], cfg.extra[1]);
-    const kinds = [...Array(count).fill(cfg.target), ...Array.from({ length: extra }, () => rng.pick(cfg.others))];
-    rng.shuffle(kinds);
-    const animals = [];
-    const span = cfg.dur - OV_LEAD;
-    kinds.forEach((sp, i) => {
-      // Repartidos por el tiempo (con algo de azar); los últimos corren más para salir a tiempo
-      const t = clamp(OV_LEAD + (i / kinds.length) * (span - 2.8) + rng.range(-0.3, 0.3), OV_LEAD, cfg.dur - 2.8);
-      const v = Math.max(rng.range(4.5, 8.5) * (sp === 2 ? 1.25 : 1), (OV_X * 2) / (cfg.dur - t - 0.15));
-      animals.push({ t: r3(t), z: r3(rng.range(-3.2, 3.2)), v: r3(v), sp, dir: cfg.both && rng.chance(0.4) ? -1 : 1 });
-    });
+  let prevTarget = -1;
+  const rounds = [];
+  for (let ri = 0; ri < OV_ROUNDS; ri++) {
+    let target = rng.pick(TARGETS[ri]);
+    if (target === prevTarget) target = rng.pick(TARGETS[ri].filter((x) => x !== prevTarget));
+    prevTarget = target;
+    // Despistes: uno al principio; luego los que más se parecen
+    const look = LOOKALIKE[target];
+    const others = ri === 0 ? [rng.pick(look)] : ri === 1 ? look.slice(0, 2) : look.slice();
+    const animals = [], waves = [];
+    const add = (t, sp, dir) => {
+      const grazes = rng.chance(0.12 + ri * 0.12);
+      animals.push({
+        t: r3(t), z: r3(rng.range(-3.4, 3.4)), v: r3(rng.range(3.3, 5.2) * (sp === 2 ? 1.25 : 1)), sp, dir,
+        pd: grazes ? r3(rng.range(5, OV_X * 2 - 5)) : -1, pt: grazes ? r3(rng.range(0.6, 1.5)) : 0,
+      });
+    };
+    const nWaves = 3 + (ri === 2 ? 1 : 0) + (rng.chance(0.4) ? 1 : 0);
+    let t = 1.2;
+    for (let w = 0; w < nWaves; w++) {
+      waves.push(r3(t));
+      const size = rng.int(3, 5 + ri);
+      const share = rng.range(0.3, 0.7);
+      const waveDir = rng.chance(0.5) ? 1 : -1;
+      for (let k = 0; k < size; k++) {
+        const sp = rng.chance(share) ? target : rng.pick(others);
+        const dir = ri === 2 && rng.chance(0.45) ? -waveDir : ri === 1 && rng.chance(0.2) ? -waveDir : waveDir;
+        add(t + rng.range(0, 0.9 + ri * 0.35), sp, dir);
+      }
+      const gap = rng.range(1.6, 2.4) - ri * 0.2;
+      // Algún rezagado suelto entre oleadas
+      if (rng.chance(0.4 + ri * 0.15)) add(t + gap * rng.range(0.4, 0.8), rng.chance(0.5) ? target : rng.pick(others), rng.chance(0.5) ? 1 : -1);
+      t += gap;
+    }
     animals.sort((a, b) => a.t - b.t);
-    return { target: cfg.target, answer: count, animals, watch: cfg.dur + 0.4 };
-  });
+    const answer = animals.filter((a) => a.sp === target).length;
+    const watch = Math.max(...animals.map((a) => a.t + (OV_X * 2) / a.v + a.pt)) + 0.5;
+    const bushes = [];
+    for (let i = 0; i < ri; i++) bushes.push({ x: r3(rng.range(-6, 6)), z: r3(rng.range(1.6, 3.6)), r: r3(rng.range(0.9, 1.3)) });
+    rounds.push({ target, answer, animals, waves, bushes, surprise: ri === 2 && rng.chance(0.5), watch: r3(watch) });
+  }
+  return rounds;
+}
+
+/** Distancia recorrida por un animal a los `te` segundos de entrar (con la parada a pastar). */
+function walked(a, te) {
+  if (a.pd < 0 || te * a.v < a.pd) return te * a.v;
+  if (te < a.pd / a.v + a.pt) return a.pd;
+  return (te - a.pt) * a.v;
 }
 
 /** Posición x de un animal en el instante `t` de la ronda (null si no está en el prado). */
 export function animalX(a, t) {
-  const d = (t - a.t) * a.v;
-  if (d < 0 || d > OV_X * 2) return null;
+  const te = t - a.t;
+  if (te < 0) return null;
+  const d = walked(a, te);
+  if (d > OV_X * 2) return null;
   return a.dir > 0 ? -OV_X + d : OV_X - d;
 }
 
-export const pointsFor = (ans, real) => {
-  const d = Math.abs(ans - real);
-  return d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0;
-};
+/** ¿Está parado pastando en el instante t? */
+export function isGrazing(a, t) {
+  const te = t - a.t;
+  return a.pd >= 0 && te >= a.pd / a.v && te < a.pd / a.v + a.pt;
+}
+
+export const pointsFor = (ans, real) => [5, 3, 2, 1][Math.abs(ans - real)] ?? 0;
 
 export function createSim(seed, pids) {
   const plan = ovejasPlan(seed);
@@ -129,10 +170,14 @@ export function createSim(seed, pids) {
       if (sim.ph !== PH.ANSWER || p.ans >= 0) return null;
       if (!p.botWait) p.botWait = rng.range(1, 4);
       if (sim.phT < p.botWait) return null;
-      const spread = [[0.06, 0.16, 0.56, 0.16, 0.06], [0.08, 0.2, 0.44, 0.2, 0.08], [0.12, 0.22, 0.32, 0.22, 0.12]][sim.ri] || [0.2, 0.2, 0.2, 0.2, 0.2];
-      let r = rng.next(), off = -2;
-      for (const w of spread) { if ((r -= w) < 0) break; off++; }
-      return { k: 'ans', ri: sim.ri, n: Math.max(0, sim.round.answer + Math.min(2, off)) };
+      // Error de -3 a +3; más fino al principio y peor con la pregunta sorpresa
+      const sharp = [0.42, 0.32, 0.24][sim.ri] * (sim.round.surprise ? 0.6 : 1);
+      const side = (1 - sharp) / 2;
+      const spread = [0.15, 0.4, 0.45].map((w) => w * side);
+      const weights = [spread[2], spread[1], spread[0], sharp, spread[0], spread[1], spread[2]];
+      let r = rng.next(), off = -3;
+      for (const w of weights) { if ((r -= w) < 0) break; off++; }
+      return { k: 'ans', ri: sim.ri, n: Math.max(0, sim.round.answer + Math.min(3, off)) };
     },
     botInput() { return null; },
     dropPlayer(pid) { if (P[pid]) P[pid].active = false; },
@@ -154,9 +199,9 @@ export default {
   name: 'Cuenta ovejas',
   icon: '🐑',
   kind: 'Observación',
-  desc: 'Por el prado pasan animales. Cuenta SOLO los que te pidan y di cuántos eran. Exacto: 3 puntos; fallando por uno: 2; por dos: 1.',
+  desc: 'Por el prado pasan oleadas de animales mezclados. Cuenta SOLO los que te pidan (¡a veces te lo dicen al final!). Exacto: 5 puntos; por uno: 3; por dos: 2; por tres: 1.',
   controls: { move: false, a: '', tap: 'Usa los botones − / + / OK', keys: '←/→ (o ↑/↓) para cambiar el número, ESPACIO para responder' },
-  duration: 64,
+  duration: 76,
   showTimer: false,
   music: true,
   resultLabel: (e) => `${e.score} ${e.score === 1 ? 'punto' : 'puntos'}`,
