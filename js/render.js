@@ -1,0 +1,386 @@
+// Render 3D con Three.js: escena común, luces, cámara con vibración, partículas,
+// confeti y los personajes animales low-poly (diseño propio).
+import * as THREE from 'three';
+
+export const QUALITY = {
+  baja: { ratio: 0.75, shadows: false, mapSize: 512, particles: 0.4 },
+  media: { ratio: 1.25, shadows: true, mapSize: 1024, particles: 0.7 },
+  alta: { ratio: 2, shadows: true, mapSize: 2048, particles: 1 },
+};
+
+const mats = new Map();
+/** Material cartoon cacheado por color. */
+export function mat(color, opts = {}) {
+  const key = color + JSON.stringify(opts);
+  if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, flatShading: true, ...opts }));
+  return mats.get(key);
+}
+
+export class Gfx {
+  constructor(canvas, quality = 'media') {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'baja', powerPreference: 'high-performance' });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#8fd3ff');
+    this.scene.fog = new THREE.Fog('#bfe6ff', 40, 120);
+    this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+    this.camera.position.set(0, 10, 14);
+    this.camTarget = new THREE.Vector3();
+    this.camPos = this.camera.position.clone();
+    this.camLook = new THREE.Vector3();
+    this.shakeAmt = 0;
+    this.hemi = new THREE.HemisphereLight('#ffffff', '#88aa66', 1.6);
+    this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight('#fff4dd', 2.2);
+    this.sun.position.set(12, 25, 10);
+    this.sun.shadow.camera.left = -25; this.sun.shadow.camera.right = 25;
+    this.sun.shadow.camera.top = 25; this.sun.shadow.camera.bottom = -25;
+    this.sun.shadow.camera.far = 80;
+    this.scene.add(this.sun, this.sun.target);
+    this.world = new THREE.Group();
+    this.scene.add(this.world);
+    this.fxGroup = new THREE.Group();
+    this.scene.add(this.fxGroup);
+    this.particles = [];
+    this.addSky();
+    this.setQuality(quality);
+    addEventListener('resize', () => this.resize());
+    this.resize();
+  }
+
+  setQuality(q) {
+    this.quality = QUALITY[q] ? q : 'media';
+    const Q = QUALITY[this.quality];
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.ratio));
+    this.renderer.shadowMap.enabled = Q.shadows;
+    this.sun.castShadow = Q.shadows;
+    this.sun.shadow.mapSize.set(Q.mapSize, Q.mapSize);
+    if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
+    this.resize();
+  }
+
+  resize() {
+    const w = innerWidth, h = innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  addSky() {
+    const geo = new THREE.SphereGeometry(200, 24, 12);
+    const top = new THREE.Color('#5ab8ff'), bottom = new THREE.Color('#dff4ff');
+    const cols = [];
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const t = Math.max(0, Math.min(1, pos.getY(i) / 200 + 0.2));
+      const c = bottom.clone().lerp(top, t);
+      cols.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    this.sky = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
+    this.scene.add(this.sky);
+    // Nubes sencillas
+    const cloud = mat('#ffffff', { roughness: 1 });
+    for (let i = 0; i < 10; i++) {
+      const g = new THREE.Group();
+      for (let j = 0; j < 4; j++) {
+        const s = new THREE.Mesh(new THREE.IcosahedronGeometry(2 + Math.random() * 2, 0), cloud);
+        s.position.set(j * 2.5 - 4, Math.random(), Math.random() * 2);
+        g.add(s);
+      }
+      const a = (i / 10) * Math.PI * 2;
+      g.position.set(Math.cos(a) * 90, 25 + Math.random() * 15, Math.sin(a) * 90);
+      g.lookAt(0, g.position.y, 0);
+      this.scene.add(g);
+    }
+  }
+
+  /** Borra todo lo del minijuego anterior. */
+  clearWorld() {
+    this.world.traverse((o) => {
+      if (o.isMesh) {
+        o.geometry?.dispose();
+        if (o.material && !o.material.userData.shared && ![...mats.values()].includes(o.material)) o.material.dispose?.();
+      }
+      if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); }
+    });
+    this.scene.remove(this.world);
+    this.world = new THREE.Group();
+    this.scene.add(this.world);
+    for (const p of this.particles) this.fxGroup.remove(p.mesh);
+    this.particles = [];
+  }
+
+  /** Cámara suave hacia una posición/objetivo. */
+  setCamera(pos, look, k = 1) {
+    this.camPos.lerp(pos, k);
+    this.camLook.lerp(look, k);
+  }
+
+  shake(a = 0.3) { this.shakeAmt = Math.min(1.2, this.shakeAmt + a); }
+
+  /** Estallido de partículas (cubitos de colores). */
+  burst(pos, color = '#ffffff', n = 14, speed = 5, life = 0.8) {
+    n = Math.max(2, Math.round(n * QUALITY[this.quality].particles));
+    const geo = this._pgeo ||= new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(geo, mat(color));
+      m.position.copy(pos);
+      const a = Math.random() * Math.PI * 2, e = Math.random() * 0.8 + 0.2;
+      this.particles.push({
+        mesh: m, life, max: life,
+        v: new THREE.Vector3(Math.cos(a) * speed * (1 - e * 0.5), e * speed * 1.2, Math.sin(a) * speed * (1 - e * 0.5)),
+        g: 14, spin: Math.random() * 10,
+      });
+      this.fxGroup.add(m);
+    }
+  }
+
+  /** Confeti delante de la cámara. */
+  confetti(n = 120) {
+    n = Math.round(n * QUALITY[this.quality].particles);
+    const geo = this._cgeo ||= new THREE.PlaneGeometry(0.25, 0.14);
+    const cols = ['#ff5a5f', '#ffb400', '#3ec300', '#00a6ed', '#9b5de5', '#f15bb5'];
+    const fwd = new THREE.Vector3();
+    this.camera.getWorldDirection(fwd);
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(geo, mat(cols[i % cols.length], { side: THREE.DoubleSide }));
+      const p = this.camera.position.clone().addScaledVector(fwd, 8 + Math.random() * 6);
+      p.x += (Math.random() - 0.5) * 16; p.y += 5 + Math.random() * 5; p.z += (Math.random() - 0.5) * 6;
+      m.position.copy(p);
+      this.particles.push({ mesh: m, life: 4, max: 4, v: new THREE.Vector3((Math.random() - 0.5) * 2, -1 - Math.random() * 2, (Math.random() - 0.5) * 2), g: 0.6, spin: 4 + Math.random() * 6, flutter: true });
+      this.fxGroup.add(m);
+    }
+  }
+
+  update(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { this.fxGroup.remove(p.mesh); this.particles.splice(i, 1); continue; }
+      p.v.y -= p.g * dt;
+      if (p.flutter) { p.v.x += Math.sin(p.life * 5 + i) * dt * 2; p.v.y = Math.max(p.v.y, -2.5); }
+      p.mesh.position.addScaledVector(p.v, dt);
+      p.mesh.rotation.x += p.spin * dt; p.mesh.rotation.z += p.spin * 0.7 * dt;
+      const s = Math.min(1, p.life / (p.max * 0.3));
+      p.mesh.scale.setScalar(s);
+    }
+    this.shakeAmt = Math.max(0, this.shakeAmt - dt * 2.5);
+    this.camera.position.copy(this.camPos);
+    if (this.shakeAmt > 0) {
+      const s = this.shakeAmt * this.shakeAmt * 0.5;
+      this.camera.position.x += (Math.random() - 0.5) * s;
+      this.camera.position.y += (Math.random() - 0.5) * s;
+    }
+    this.camera.lookAt(this.camLook);
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+// ---------------- Personajes ----------------
+
+const BLACK = '#222233', WHITE = '#ffffff', PINK = '#ff9eb5', ORANGE = '#ff9a1f';
+
+function shade(hex, k) {
+  const c = new THREE.Color(hex);
+  const hsl = {};
+  c.getHSL(hsl);
+  c.setHSL(hsl.h, hsl.s, Math.max(0, Math.min(1, hsl.l + k)));
+  return '#' + c.getHexString();
+}
+
+function ball(r, color, detail = 1) {
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, detail), mat(color));
+  m.castShadow = true;
+  return m;
+}
+
+/**
+ * Crea un animal redondo y simpático. El frente mira hacia +Z.
+ * Devuelve un Group con `userData.parts` para animarlo con `animateAnimal`.
+ */
+export function makeAnimal(animal = 'gato', color = '#ff5a5f') {
+  const g = new THREE.Group();
+  const body = new THREE.Group();
+  g.add(body);
+  const dark = shade(color, -0.15), light = shade(color, 0.25);
+  const torso = ball(0.5, color);
+  torso.scale.set(1, 0.9, 0.95);
+  torso.position.y = 0.55;
+  body.add(torso);
+  const belly = ball(0.36, animal === 'pinguino' ? WHITE : light);
+  belly.scale.set(1, 1, 0.5);
+  belly.position.set(0, 0.5, 0.3);
+  body.add(belly);
+  const head = new THREE.Group();
+  head.position.y = 1.25;
+  body.add(head);
+  const skull = ball(0.48, color);
+  head.add(skull);
+  // Ojos
+  for (const sx of [-1, 1]) {
+    const eye = ball(0.085, BLACK, 0);
+    eye.position.set(0.17 * sx, 0.06, 0.41);
+    eye.scale.set(1, 1.25, 0.6);
+    head.add(eye);
+    const hl = ball(0.03, WHITE, 0);
+    hl.position.set(0.17 * sx + 0.02, 0.1, 0.47);
+    head.add(hl);
+    const cheek = ball(0.07, PINK, 0);
+    cheek.position.set(0.3 * sx, -0.1, 0.33);
+    cheek.scale.set(1, 0.6, 0.4);
+    head.add(cheek);
+  }
+  const add = (m, x, y, z) => { m.position.set(x, y, z); head.add(m); return m; };
+  switch (animal) {
+    case 'gato':
+      for (const sx of [-1, 1]) {
+        const e = add(new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 4), mat(dark)), 0.27 * sx, 0.42, 0);
+        e.rotation.z = -0.35 * sx;
+      }
+      add(ball(0.05, PINK, 0), 0, -0.04, 0.47);
+      break;
+    case 'perro':
+      for (const sx of [-1, 1]) {
+        const e = add(ball(0.18, dark), 0.42 * sx, 0.05, -0.02);
+        e.scale.set(0.5, 1.3, 0.9); e.rotation.z = 0.3 * sx;
+      }
+      add(ball(0.17, light), 0, -0.12, 0.38).scale.set(1.2, 0.8, 0.9);
+      add(ball(0.07, BLACK, 0), 0, -0.04, 0.53);
+      break;
+    case 'conejo':
+      for (const sx of [-1, 1]) {
+        const e = add(ball(0.13, color), 0.17 * sx, 0.68, -0.05);
+        e.scale.set(0.7, 2.6, 0.6); e.rotation.z = -0.15 * sx;
+        const inner = add(ball(0.08, PINK, 0), 0.17 * sx, 0.68, 0.02);
+        inner.scale.set(0.6, 2.8, 0.4); inner.rotation.z = -0.15 * sx;
+      }
+      add(ball(0.05, PINK, 0), 0, -0.05, 0.47);
+      break;
+    case 'oso':
+      for (const sx of [-1, 1]) add(ball(0.15, dark), 0.33 * sx, 0.36, -0.05);
+      add(ball(0.16, light), 0, -0.13, 0.38).scale.set(1.2, 0.85, 0.9);
+      add(ball(0.06, BLACK, 0), 0, -0.07, 0.52);
+      break;
+    case 'rana':
+      for (const sx of [-1, 1]) {
+        add(ball(0.17, color), 0.22 * sx, 0.38, 0.1);
+        add(ball(0.1, WHITE, 0), 0.22 * sx, 0.42, 0.22);
+        add(ball(0.06, BLACK, 0), 0.22 * sx, 0.43, 0.3);
+      }
+      head.children.filter((c) => c.geometry?.parameters?.radius === 0.085).forEach((c) => (c.visible = false));
+      add(new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 4, 12, Math.PI), mat(BLACK)), 0, -0.12, 0.42).rotation.z = Math.PI;
+      break;
+    case 'cerdo': {
+      const sn = add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.12, 10), mat(PINK)), 0, -0.08, 0.47);
+      sn.rotation.x = Math.PI / 2;
+      for (const sx of [-1, 1]) {
+        add(ball(0.03, BLACK, 0), 0.05 * sx, -0.08, 0.54);
+        const e = add(new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.22, 4), mat(dark)), 0.3 * sx, 0.38, 0.05);
+        e.rotation.z = -0.5 * sx; e.rotation.x = 0.4;
+      }
+      break;
+    }
+    case 'zorro':
+      for (const sx of [-1, 1]) {
+        const e = add(new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.42, 4), mat(dark)), 0.27 * sx, 0.45, -0.03);
+        e.rotation.z = -0.3 * sx;
+      }
+      add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 6), mat(WHITE)), 0, -0.12, 0.47).rotation.x = Math.PI / 2;
+      add(ball(0.05, BLACK, 0), 0, -0.1, 0.62);
+      break;
+    case 'pinguino': {
+      add(ball(0.33, WHITE), 0, -0.05, 0.22).scale.set(1, 0.9, 0.7);
+      const bk = add(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 6), mat(ORANGE)), 0, -0.08, 0.52);
+      bk.rotation.x = Math.PI / 2;
+      head.children.filter((c) => c.geometry?.parameters?.radius === 0.085).forEach((c) => c.position.setZ(0.47));
+      break;
+    }
+  }
+  // Pies y manos
+  const feet = [], hands = [];
+  for (const sx of [-1, 1]) {
+    const f = ball(0.16, animal === 'pinguino' ? ORANGE : dark, 0);
+    f.scale.set(1, 0.6, 1.3);
+    f.position.set(0.22 * sx, 0.1, 0.05);
+    g.add(f);
+    feet.push(f);
+    const h = ball(0.13, color, 0);
+    h.position.set(0.5 * sx, 0.6, 0.05);
+    body.add(h);
+    hands.push(h);
+  }
+  // Colita
+  const tail = ball(animal === 'zorro' ? 0.2 : 0.1, animal === 'zorro' ? WHITE : dark, 0);
+  tail.position.set(0, 0.4, -0.5);
+  if (animal === 'zorro') tail.scale.set(0.8, 0.8, 1.8);
+  body.add(tail);
+  // Sombra falsa (para calidad baja)
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.y = 0.02;
+  g.add(blob);
+  g.userData.parts = { body, head, feet, hands, blob };
+  g.userData.phase = Math.random() * 10;
+  return g;
+}
+
+/**
+ * Anima un animal. speed: velocidad horizontal; air: si está en el aire.
+ */
+export function animateAnimal(g, t, { speed = 0, air = false, happy = false, sad = false } = {}) {
+  const { body, head, feet, hands } = g.userData.parts;
+  const ph = t * (6 + speed * 1.6) + g.userData.phase;
+  const mv = Math.min(1, speed / 4);
+  body.position.y = air ? 0.1 : Math.abs(Math.sin(ph)) * 0.12 * mv + Math.sin(t * 2 + g.userData.phase) * 0.02;
+  body.rotation.z = Math.sin(ph) * 0.08 * mv;
+  feet[0].position.z = 0.05 + Math.sin(ph) * 0.18 * mv;
+  feet[1].position.z = 0.05 - Math.sin(ph) * 0.18 * mv;
+  const arm = air ? 1.2 : happy ? 1.4 + Math.sin(t * 14) * 0.3 : Math.sin(ph) * 0.3 * mv;
+  hands[0].position.y = 0.6 + Math.max(0, arm) * 0.35;
+  hands[1].position.y = 0.6 + Math.max(0, happy ? arm : -arm) * 0.35;
+  head.rotation.x = sad ? 0.35 : happy ? -0.2 : 0;
+  if (happy) body.position.y += Math.abs(Math.sin(t * 9)) * 0.3;
+}
+
+/** Etiqueta con el nombre sobre la cabeza. */
+export function makeLabel(text, color = '#ffffff') {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const x = c.getContext('2d');
+  x.font = '800 30px Nunito, sans-serif';
+  const w = Math.min(250, x.measureText(text).width + 28);
+  x.fillStyle = 'rgba(20,20,40,0.6)';
+  x.beginPath();
+  x.roundRect((256 - w) / 2, 8, w, 46, 23);
+  x.fill();
+  x.fillStyle = color;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText(text, 128, 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  s.scale.set(2.4, 0.6, 1);
+  s.renderOrder = 10;
+  return s;
+}
+
+/** Crea los avatares de todos los jugadores con etiqueta. */
+export function makeAvatars(players, pids) {
+  const out = {};
+  for (const pid of pids) {
+    const pl = players[pid];
+    const g = makeAnimal(pl?.animal, pl?.color);
+    const label = makeLabel(pl?.name ?? '?', '#ffffff');
+    label.position.y = 2.25;
+    if (matchMedia('(pointer: coarse)').matches) label.scale.multiplyScalar(1.5); // más legible en móvil
+    g.add(label);
+    out[pid] = g;
+  }
+  return out;
+}
+
+export { THREE };

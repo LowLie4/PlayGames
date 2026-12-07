@@ -1,0 +1,38 @@
+// Versión del juego y registro de cambios (en español, lo más reciente primero).
+export const VERSION = '0.3.0';
+export const GAME_NAME = 'PartyGames';
+
+export const CHANGELOG = [
+  {
+    version: '0.3.0',
+    fecha: '2026-12-07',
+    cambios: [
+      'Fase 3: pulido para móvil (pantalla completa, aviso para girar el móvil, joystick y botones táctiles).',
+      'Estadísticas locales: partidas, victorias, podios y resultados por minijuego.',
+      'Reacciones con emojis en el marcador.',
+      'Red más robusta: la clave de ronda incluye el minijuego y tras migrar de anfitrión el minijuego se repite desde cero.',
+    ],
+  },
+  {
+    version: '0.2.0',
+    fecha: '2026-12-07',
+    cambios: [
+      'Fase 2: cuatro minijuegos nuevos.',
+      'Parkour: carrera lateral con plataformas móviles, ascensores, martillos, pistones y trampolines.',
+      'Reflejos: pulsa al ver el verde; adelantarse penaliza y hay señales trampa. También es el desempate (3 rondas).',
+      'Baldosas: si te quedas quieto, la baldosa se agrieta y cae. ¡No te pares!',
+      'Monedas: recoge monedas y gemas; embiste para que los demás suelten las suyas.',
+      'Bots más agresivos en Equilibrio y plataforma que encoge más.',
+    ],
+  },
+  {
+    version: '0.1.0',
+    fecha: '2026-12-07',
+    cambios: [
+      'Fase 1: salas P2P con código, vestíbulo, flujo de partida completo y marcador animado.',
+      'Minijuegos: Trileros (observación) y Equilibrio (caos físico).',
+      'Bots para rellenar la sala y modo práctica en solitario.',
+      'Reconexión con la misma puntuación y migración de anfitrión.',
+    ],
+  },
+];

@@ -1,0 +1,144 @@
+# PartyGames 🎉
+
+Juego multijugador de **minijuegos** para navegador, en español. Un jugador crea una **sala**, comparte el
+código de 5 letras y los demás se unen (2–8 jugadores, se puede rellenar con bots). Una partida es una serie
+de 3/5/8/10 minijuegos; todos juegan el mismo a la vez y se reparten puntos por posición.
+
+> Nombre provisional. Las claves de `localStorage` usan el prefijo neutro `pg.` para poder renombrar el juego
+> sin perder perfiles ni ajustes.
+
+## Cómo jugar
+
+- **Crear sala** → comparte el código o el enlace (botón «Copiar enlace»).
+- **Unirse** → escribe el código. También vale abrir `index.html?sala=CODIGO`.
+- **Partida con bots** → partida completa sin conexión contra bots.
+- **Práctica** → cualquier minijuego suelto, con 0–7 bots.
+
+Controles: WASD/flechas para moverte, **ESPACIO = A**, **SHIFT = B**. Mando: stick/cruceta, A y B.
+En móvil aparecen un joystick y botones en pantalla (se pueden forzar en Ajustes).
+
+### Puntos
+
+| Posición | 1.º | 2.º | 3.º | 4.º | resto |
+|---|---|---|---|---|---|
+| Puntos | 10 | 7 | 5 | 3 | 1 |
+
+Los empates dentro de un minijuego comparten posición y puntos (1, 1, 3…). Si al final hay empate en cabeza,
+se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; después, sorteo con la semilla común).
+
+## Minijuegos
+
+| # | Minijuego | Tipo | Idea |
+|---|---|---|---|
+| 0 | 🥤 Trileros | Observación | Sigue la bola bajo los vasos; la mezcla es cada vez más rápida. Elige en secreto. |
+| 1 | ⚖️ Equilibrio | Caos físico | Plataforma que se inclina y encoge; embiste a los demás. Último en pie gana. |
+| 2 | 🏃 Parkour | Habilidad | Carrera lateral: plataformas móviles, ascensores, martillos, pistones, trampolines. Por orden de llegada. |
+| 3 | ⚡ Reflejos | Reflejos | Pulsa al ver el verde; adelantarse penaliza; señales trampa. Menos milisegundos gana. **Es el desempate** (3 rondas). |
+| 4 | 🟨 Baldosas | Habilidad | Si te quedas quieto, la baldosa se agrieta y cae; salta los huecos. Último en pie gana. |
+| 5 | 🪙 Monedas | Habilidad | Recoge monedas (gemas = 3); embiste para que los demás suelten las suyas. |
+
+El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y
+señales salen de la semilla compartida.
+
+Ideas en cartera: lluvia de objetos, encontrar el intruso, rey de la colina, pintar el suelo, patata caliente,
+contar animales, tiro al globo, ritmo.
+
+## Tecnología
+
+- **Three.js 0.160** con módulos ES nativos y `importmap`. **Sin compilación** ni npm en el cliente.
+- **Trystero 0.21.8** (WebRTC P2P, señalización por trackers públicos de BitTorrent), vendorizado en `vendor/trystero/`.
+- Fuentes **Bungee**, **Lilita One** y **Nunito** (SIL OFL 1.1) en `vendor/fonts/`.
+- Sonido 100 % sintetizado con WebAudio. Sin archivos de audio.
+- Física propia simple a 60 Hz con paso fijo (`MAX_DT = 1/30`).
+
+### Red
+
+- **Anfitrión autoritativo**: el anfitrión simula, decide resultados y manda instantáneas a 20 Hz; los invitados
+  mandan su input (30 Hz, con contadores de pulsaciones para no perder ninguna) y predicen localmente su personaje.
+- Eventos en `NET_EVENTS` (`js/net.js`): lista indexada que **solo crece al final**. El índice es el nombre de la
+  acción en el cable (`e0`, `e1`…).
+- Instantáneas = `[cabecera[], jugadores[][], extra]`, arrays con índices fijos que **solo crecen al final**.
+- **Semilla compartida** para todo lo aleatorio (orden de minijuegos, mezcla de vasos, inclinación…).
+- **Reconexión**: cada jugador tiene una clave persistente (`pg.clave`); si se cae y vuelve con el mismo código
+  recupera su hueco y su puntuación. El menú ofrece «Volver a la sala» durante 30 minutos.
+- **Migración de anfitrión**: si el anfitrión se va, el jugador conectado más antiguo pasa a serlo y repite el
+  minijuego en curso. Si quedan menos de 2 jugadores, la partida termina limpiamente con el podio.
+- `?red=local` usa `BroadcastChannel` en vez de WebRTC: varias pestañas del mismo navegador forman una sala
+  (útil para probar sin internet; cada pestaña es un jugador distinto).
+
+### Estructura
+
+```
+index.html            página (nunca vacía) con importmap
+css/style.css
+js/main.js            arranque, menús y bucle de paso fijo
+js/game.js            sala, flujo de partida, anfitrión/invitado, reconexión y migración
+js/net.js             Trystero + sala local + NET_EVENTS
+js/match.js           rondas, desempates (lógica pura)
+js/points.js          reparto de puntos y clasificaciones (lógica pura)
+js/rng.js             aleatorio determinista con semilla
+js/input.js           teclado, mando y táctil
+js/render.js          Three.js: escena, partículas, confeti, animales
+js/showcase.js        escenas de menú, vestíbulo y podio
+js/audio.js           efectos y música con WebAudio
+js/ui.js              interfaz DOM
+js/profile.js         perfil (preparado para cuentas Supabase en el futuro)
+js/storage.js         claves de localStorage (¡no renombrar!)
+js/stats.js           estadísticas locales
+js/analytics.js       PostHog opcional
+js/version.js         versión y CHANGELOG
+js/minigames/         un módulo de lógica pura + una vista por minijuego; index.js = registro MINIGAMES
+tests/                node --test
+vendor/               three, trystero y fuentes, con sus licencias
+```
+
+### Añadir un minijuego
+
+1. `js/minigames/mijuego.js`: exporta por defecto `{ id, name, icon, kind, desc, controls, duration, createSim, loadView }`.
+   `createSim(seed, pids, opts)` devuelve la simulación pura descrita en `js/minigames/common.js`
+   (`step`, `action`, `results`, `snapshot`, `applySnapshot`, `botInput`, `dropPlayer`, `hud`, `fx`).
+2. `js/minigames/mijuego.view.js`: `createView(ctx)` → `{ update(dt, input), onTap?, dispose }`.
+3. Añádelo **al final** de `MINIGAMES` en `js/minigames/index.js`. Los tests genéricos lo prueban solos.
+
+## Desarrollo
+
+Cualquier servidor estático vale:
+
+```bash
+python3 -m http.server 8000
+```
+
+Tests de la lógica pura:
+
+```bash
+node --test tests/*.test.mjs
+```
+
+Pruebas en navegador: con `?red=local` se puede montar una sala con varias pestañas del mismo navegador
+(cada pestaña es un jugador). Así se han comprobado con Playwright (Chromium sin interfaz) el flujo completo de
+partida, la sincronización de los 6 minijuegos entre anfitrión e invitado, la reconexión y la migración de
+anfitrión. La conexión WebRTC real entre máquinas distintas (Trystero) hay que probarla a mano.
+
+### Analítica (opcional)
+
+Pon la clave pública de PostHog en `POSTHOG_KEY` (`js/analytics.js`). Sin clave no se envía nada. Se usa la API
+HTTP directa (sin autocapture ni grabación de sesiones) y el jugador puede desactivarla en Ajustes.
+Eventos: `sala_creada`, `partida_inicio`, `minijuego_fin`, `partida_fin`.
+
+### Cuentas en el futuro
+
+`js/profile.js` define un proveedor de perfil con `load()`, `save()` y `playerKey()`. Para usar Supabase basta
+con otro proveedor con la misma interfaz; la clave del jugador sigue siendo la identidad en red.
+
+## Publicación
+
+Es un sitio estático: se puede publicar en **GitHub Pages** (rama/carpeta raíz; incluye `.nojekyll`) o en
+cualquier hosting estático. Todas las rutas son relativas.
+
+## Licencias de terceros
+
+- three.js — MIT (`vendor/three/LICENSE`)
+- Trystero — MIT (`vendor/trystero/LICENSE`)
+- Bungee, Lilita One, Nunito — SIL Open Font License 1.1 (`vendor/fonts/LICENSE-*.txt`)
+
+Todo el contenido del juego (personajes, minijuegos, sonidos) es original.
