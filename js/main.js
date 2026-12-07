@@ -152,6 +152,11 @@ for (const id of ['aj-calidad', 'aj-musica', 'aj-efectos', 'aj-vibracion', 'aj-t
     applySettings();
   });
 }
+$('btn-pantalla').onclick = () => {
+  const el = document.documentElement;
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => ui.toast('Tu navegador no permite pantalla completa'));
+};
 $('btn-abandonar').onclick = () => { ui.modal('modal-ajustes', false); game.leaveRoom(); };
 document.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = () => (b.closest('.modal').hidden = true)));
 $('version').textContent = VERSION;

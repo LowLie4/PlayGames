@@ -32,9 +32,16 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 |---|---|---|---|
 | 0 | 🥤 Trileros | Observación | Sigue la bola bajo los vasos; la mezcla es cada vez más rápida. Elige en secreto. |
 | 1 | ⚖️ Equilibrio | Caos físico | Plataforma que se inclina y encoge; embiste a los demás. Último en pie gana. |
+| 2 | 🏃 Parkour | Habilidad | Carrera lateral: plataformas móviles, ascensores, martillos, pistones, trampolines. Por orden de llegada. |
+| 3 | ⚡ Reflejos | Reflejos | Pulsa al ver el verde; adelantarse penaliza; señales trampa. Menos milisegundos gana. **Es el desempate** (3 rondas). |
+| 4 | 🟨 Baldosas | Habilidad | Si te quedas quieto, la baldosa se agrieta y cae; salta los huecos. Último en pie gana. |
+| 5 | 🪙 Monedas | Habilidad | Recoge monedas (gemas = 3); embiste para que los demás suelten las suyas. |
 
-Ideas en cartera: parkour, reflejos con señales trampa, baldosas que se caen, monedas, lluvia de objetos,
-encontrar el intruso, rey de la colina, pintar el suelo, patata caliente, contar animales, tiro al globo, ritmo.
+El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y
+señales salen de la semilla compartida.
+
+Ideas en cartera: lluvia de objetos, encontrar el intruso, rey de la colina, pintar el suelo, patata caliente,
+contar animales, tiro al globo, ritmo.
 
 ## Tecnología
 
@@ -106,6 +113,11 @@ Tests de la lógica pura:
 ```bash
 node --test tests/*.test.mjs
 ```
+
+Pruebas en navegador: con `?red=local` se puede montar una sala con varias pestañas del mismo navegador
+(cada pestaña es un jugador). Así se han comprobado con Playwright (Chromium sin interfaz) el flujo completo de
+partida, la sincronización de los 6 minijuegos entre anfitrión e invitado, la reconexión y la migración de
+anfitrión. La conexión WebRTC real entre máquinas distintas (Trystero) hay que probarla a mano.
 
 ### Analítica (opcional)
 

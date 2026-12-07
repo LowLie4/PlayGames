@@ -376,6 +376,7 @@ export function makeAvatars(players, pids) {
     const g = makeAnimal(pl?.animal, pl?.color);
     const label = makeLabel(pl?.name ?? '?', '#ffffff');
     label.position.y = 2.25;
+    if (matchMedia('(pointer: coarse)').matches) label.scale.multiplyScalar(1.5); // más legible en móvil
     g.add(label);
     out[pid] = g;
   }

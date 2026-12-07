@@ -4,9 +4,9 @@ import { makeRng, mixSeed } from '../rng.js';
 import { rankEntries } from '../points.js';
 import { clamp, lerp, moveXZ, collideDiscs, steer, reconcile, syncTime, r3 } from './common.js';
 
-export const EQ_DURATION = 50;
+export const EQ_DURATION = 45;
 export const EQ_RADIUS = 0.6;
-const R0 = 8.5, R1 = 3.2;
+const R0 = 8.5, R1 = 2.4;
 
 /** Radio de la plataforma en el instante t. */
 export function platformRadius(t) {
@@ -18,7 +18,7 @@ export function platformTilt(seed, t) {
   const rng = makeRng(mixSeed(seed, 'equilibrio'));
   const ph = rng.range(0, Math.PI * 2), sp = rng.range(0.35, 0.55) * (rng.chance(0.5) ? 1 : -1);
   const w = rng.range(0.5, 0.9);
-  const mag = clamp(0.04 + t * 0.006, 0, 0.3) * (0.7 + 0.3 * Math.sin(t * w + ph));
+  const mag = clamp(0.05 + t * 0.008, 0, 0.34) * (0.7 + 0.3 * Math.sin(t * w + ph));
   const ang = ph + t * sp;
   return { x: Math.cos(ang) * mag, z: Math.sin(ang) * mag };
 }
@@ -115,10 +115,10 @@ export function createSim(seed, pids) {
       }
       const dc = Math.hypot(p.x, p.z);
       const safe = dc < R * 0.55;
-      if (best && safe && (p.botMood ??= rng.next()) > 0.35) { tx = best.x; tz = best.z; }
+      if (best && safe && (p.botMood ??= rng.next()) > 0.2) { tx = best.x; tz = best.z; }
       if (rng.chance(0.004)) p.botMood = rng.next();
       const inp = steer(p, tx, tz, 0.8);
-      inp.aPress = !!(best && bd < 2.2 && safe && rng.chance(0.08));
+      inp.aPress = !!(best && bd < 2.6 && rng.chance(0.12));
       if (!safe && dc > R * 0.8) { inp.mx = -p.x / dc; inp.my = -p.z / dc; }
       return inp;
     },

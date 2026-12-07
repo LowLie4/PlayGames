@@ -418,13 +418,14 @@ export class Game {
     this.lastScored = msg.res;
     this.prevTotals = msg.prev;
     const roundKey = this.match ? this.roundKey() : '';
-    if (msg.ph !== this.phase || (msg.ph === PHASE.INTRO && this.cur?.key !== roundKey)) this.enterPhase(msg.ph, msg.left);
+    const inGame = [PHASE.INTRO, PHASE.COUNTDOWN, PHASE.PLAY].includes(msg.ph);
+    if (msg.ph !== this.phase || (inGame && this.cur?.key !== roundKey)) this.enterPhase(msg.ph, msg.left);
     else this.phaseEnd = performance.now() + msg.left * 1000;
   }
 
   // ================= Fases (todos) =================
 
-  roundKey() { return `${this.match.round}-${this.match.tiebreak ? this.match.tiebreak.count : 'n'}`; }
+  roundKey() { return `${this.match.round}-${this.match.tiebreak ? this.match.tiebreak.count : 'n'}-${currentGameId(this.match)}`; }
 
   enterPhase(phase, left = 0) {
     const prevPhase = this.phase;
@@ -433,7 +434,8 @@ export class Game {
     ui.clearTimers();
     const players = this.players;
     const needGame = [PHASE.INTRO, PHASE.COUNTDOWN, PHASE.PLAY].includes(phase);
-    if (needGame && this.match && (!this.cur || this.cur.key !== this.roundKey())) this.setupMinigame();
+    // La presentación siempre empieza con una simulación nueva (p. ej. al repetir tras migrar de anfitrión)
+    if (needGame && this.match && (phase === PHASE.INTRO || !this.cur || this.cur.key !== this.roundKey())) this.setupMinigame();
     switch (phase) {
       case PHASE.LOBBY:
         this.endMinigame();
@@ -465,6 +467,7 @@ export class Game {
         ui.spectator(this.selfSlot < 0 || !this.cur.pids.includes(this.selfSlot));
         ui.touch(this.cur.def.controls, this.settings.tactil && this.cur.pids.includes(this.selfSlot));
         playMusic(this.cur.seed);
+        if (this.settings.tactil && matchMedia('(orientation: portrait)').matches && this.cur.def.controls?.move) ui.toast('📱 Gira el móvil para verlo mejor', 3000);
         break;
       case PHASE.RESULTS: {
         stopMusic();
@@ -511,7 +514,7 @@ export class Game {
     const def = byId(currentGameId(this.match));
     const seed = roundSeed(this.match);
     const pids = (this.roundPids || []).slice();
-    const sim = def.createSim(seed, pids, {});
+    const sim = def.createSim(seed, pids, { short: !!this.match.tiebreak });
     for (const p of this.lobby.players) if (pids.includes(p.slot) && !p.connected) sim.dropPlayer(p.slot);
     const cur = { key: this.roundKey(), def, seed, pids, sim, view: null };
     this.cur = cur;
