@@ -198,3 +198,10 @@ input[type=range] { padding: 0; }
 .selector-num .btn { min-width: 64px; min-height: 64px; font-size: 30px; padding: 6px 14px; }
 .selector-num .sn-ok { font-size: 22px; }
 .selector-num .sn-valor { font-family: var(--display); font-size: 52px; min-width: 84px; text-align: center; color: #24203f; }
+
+/* Barra de tensión (Pesca rápida) */
+.barra-tension { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); width: min(80vw, 520px); height: 38px; border-radius: 19px; background: #24203fdd; box-shadow: var(--sombra), inset 0 0 0 4px #fff; overflow: hidden; z-index: 5; pointer-events: none; }
+.barra-tension .bt-zona { position: absolute; top: 4px; bottom: 4px; background: var(--verde); border-radius: 10px; box-shadow: 0 0 14px #3ec300; }
+.barra-tension .bt-marca { position: absolute; top: -2px; bottom: -2px; width: 10px; margin-left: -5px; background: #fff; border-radius: 5px; box-shadow: 0 0 8px #fff; }
+.barra-tension::after { content: attr(data-golpes); position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #fff; font-family: var(--display); font-size: 18px; }
+.barra-fuerza { background: linear-gradient(90deg, #3ec300, #ffd23f 55%, #ff5a5f); top: 124px; bottom: auto; height: 30px; }

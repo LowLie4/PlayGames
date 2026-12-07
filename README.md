@@ -44,6 +44,11 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 11 | 🔍 El intruso | Observación | Encuentra el objeto distinto (color, postura, tamaño o detalle). Fallar te deja sin ronda. |
 | 12 | 🎈 Globos | Puntería | Mirilla propia: globos normales +1, dorados +3, enfadados −3. |
 | 13 | 🥁 Ritmo | Ritmo | Pulsa al compás cuando la nota llega al tambor: perfecto 3, bien 1, pulsar sin nota −1. |
+| 14 | 🎣 Pesca rápida | Reflejos / timing | Lanza con A; cuando el corcho se hunde, engancha y acierta la barra de tensión. Pez 1, gordo 2, dorado 5, bota 0. |
+| 15 | 🦉 Estatuas | Nervios | Corre mientras el búho duerme; cuando se gira, ¡quieto! Si te ve moverte, vuelves atrás. Amaga. Por orden de llegada. |
+| 16 | 🔨 Topos | Reflejos | Agujeros compartidos: el primer martillazo se lleva el topo. Con casco dos golpes, dorado 3, bomba −3 y aturde. |
+| 17 | 🎯 Petanca loca | Precisión | Todos lanzan a la vez hacia el boliche con barra de fuerza; las bolas chocan. 3 rondas (con rocas). 5/3/2/1. |
+| 18 | 🔦 Linterna | Exploración | Laberinto a oscuras con linterna: coge las llaves que destellan (doradas 3). El destello deslumbra a quien tengas delante. |
 
 El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y
 señales salen de la semilla compartida.

@@ -1,8 +1,21 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.4.1';
+export const VERSION = '0.5.0';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.5.0',
+    fecha: '2026-12-07',
+    cambios: [
+      'Cinco minijuegos nuevos (ya son 19): Pesca rápida, Estatuas, Topos, Petanca loca y Linterna.',
+      'Pesca rápida: lanza, espera a que pique (ojo con los amagos del corcho) y acierta la barra de tensión. Peces dorados y botas viejas.',
+      'Estatuas: el búho duerme, se gira y a veces amaga; si te ve moverte retrocedes. Cuando llega el primero quedan 15 segundos.',
+      'Topos: agujeros compartidos, topos con casco, dorados y bombas que aturden.',
+      'Petanca loca: todos lanzan a la vez con puntería y barra de fuerza; las bolas chocan y hay rocas en las rondas 2 y 3.',
+      'Linterna: laberinto a oscuras, cada uno con su foco; las llaves destellan y el destello (A) deslumbra a los rivales.',
+      'Modo noche en el escenario y sonidos nuevos (búho, martillazo, choque de bolas).',
+    ],
+  },
   {
     version: '0.4.1',
     fecha: '2026-12-07',

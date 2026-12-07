@@ -14,6 +14,11 @@ import ovejas from './ovejas.js';
 import intruso from './intruso.js';
 import globos from './globos.js';
 import ritmo from './ritmo.js';
+import pesca from './pesca.js';
+import estatuas from './estatuas.js';
+import topos from './topos.js';
+import petanca from './petanca.js';
+import linterna from './linterna.js';
 
 export const MINIGAMES = [
   trileros, // 0
@@ -30,6 +35,11 @@ export const MINIGAMES = [
   intruso, // 11
   globos, // 12
   ritmo, // 13
+  pesca, // 14
+  estatuas, // 15
+  topos, // 16
+  petanca, // 17
+  linterna, // 18
 ];
 
 export const TIEBREAK_GAME = 'reflejos';

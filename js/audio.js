@@ -85,6 +85,9 @@ const SFX = {
   hihat: () => noise({ t: 0.04, v: 0.1, freq: 7000, q: 1.5 }),
   splash: () => { noise({ t: 0.3, v: 0.3, freq: 700, q: 0.4 }); tone({ f: 400, f2: 200, t: 0.2, type: 'sine', v: 0.15 }); },
   baa: () => { tone({ f: 330, f2: 300, t: 0.35, type: 'sawtooth', v: 0.06 }); tone({ f: 335, f2: 305, t: 0.35, type: 'square', v: 0.03 }); },
+  hoot: () => { tone({ f: 420, f2: 380, t: 0.28, type: 'sine', v: 0.3 }); tone({ f: 400, f2: 340, t: 0.45, type: 'sine', v: 0.3, at: 0.32 }); },
+  bonk: () => { tone({ f: 260, f2: 120, t: 0.12, type: 'square', v: 0.18 }); noise({ t: 0.06, v: 0.25, freq: 1500 }); },
+  clack: () => { tone({ f: 1400, f2: 900, t: 0.05, type: 'square', v: 0.12 }); noise({ t: 0.04, v: 0.2, freq: 3000 }); },
   leave: () => { tone({ f: 600, t: 0.1, type: 'triangle', v: 0.2 }); tone({ f: 400, t: 0.15, type: 'triangle', v: 0.2, at: 0.08 }); },
 };
 

@@ -83,6 +83,8 @@ export class Gfx {
     this.scene.add(this.sky);
     // Nubes sencillas
     const cloud = mat('#ffffff', { roughness: 1 });
+    this.clouds = new THREE.Group();
+    this.scene.add(this.clouds);
     for (let i = 0; i < 10; i++) {
       const g = new THREE.Group();
       for (let j = 0; j < 4; j++) {
@@ -93,14 +95,35 @@ export class Gfx {
       const a = (i / 10) * Math.PI * 2;
       g.position.set(Math.cos(a) * 90, 25 + Math.random() * 15, Math.sin(a) * 90);
       g.lookAt(0, g.position.y, 0);
-      this.scene.add(g);
+      this.clouds.add(g);
+    }
+  }
+
+  /** Modo noche (Linterna): casi sin luz ambiente, sin cielo y con niebla oscura. Se deshace con night(false). */
+  night(on) {
+    if (on && !this._day) {
+      this._day = { h: this.hemi.intensity, s: this.sun.intensity, bg: this.scene.background, fog: this.scene.fog };
+      this.hemi.intensity = 0.06;
+      this.sun.intensity = 0;
+      this.scene.background = new THREE.Color('#05040c');
+      this.scene.fog = new THREE.Fog('#05040c', 12, 30);
+      if (this.sky) this.sky.visible = false;
+      if (this.clouds) this.clouds.visible = false;
+    } else if (!on && this._day) {
+      this.hemi.intensity = this._day.h;
+      this.sun.intensity = this._day.s;
+      this.scene.background = this._day.bg;
+      this.scene.fog = this._day.fog;
+      if (this.sky) this.sky.visible = true;
+      if (this.clouds) this.clouds.visible = true;
+      this._day = null;
     }
   }
 
   /** Borra todo lo del minijuego anterior. */
   clearWorld() {
     this.world.traverse((o) => {
-      if (o.isMesh) {
+      if (o.isMesh || o.isLine) {
         o.geometry?.dispose();
         if (o.material && !o.material.userData.shared && ![...mats.values()].includes(o.material)) o.material.dispose?.();
       }
