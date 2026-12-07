@@ -19,6 +19,9 @@ import estatuas from './estatuas.js';
 import topos from './topos.js';
 import petanca from './petanca.js';
 import linterna from './linterna.js';
+import caracoles from './caracoles.js';
+import parejas from './parejas.js';
+import aterrizaje from './aterrizaje.js';
 
 export const MINIGAMES = [
   trileros, // 0
@@ -40,6 +43,9 @@ export const MINIGAMES = [
   topos, // 16
   petanca, // 17
   linterna, // 18
+  caracoles, // 19
+  parejas, // 20
+  aterrizaje, // 21
 ];
 
 export const TIEBREAK_GAME = 'reflejos';

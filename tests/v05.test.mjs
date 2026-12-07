@@ -12,7 +12,7 @@ import { MINIGAMES } from '../js/minigames/index.js';
 const run = (sim, secs, inputs = {}) => { for (let i = 0; i < secs / TICK && !sim.done; i++) { sim.step(TICK, inputs); sim.fx.length = 0; } };
 
 test('el registro conserva los índices y añade los nuevos al final', () => {
-  assert.deepEqual(MINIGAMES.slice(14).map((m) => m.id), ['pesca', 'estatuas', 'topos', 'petanca', 'linterna']);
+  assert.deepEqual(MINIGAMES.slice(14, 19).map((m) => m.id), ['pesca', 'estatuas', 'topos', 'petanca', 'linterna']);
   assert.equal(MINIGAMES[13].id, 'ritmo');
 });
 

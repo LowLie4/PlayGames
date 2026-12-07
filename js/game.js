@@ -16,6 +16,7 @@ import { KEYS, save } from './storage.js';
 import { recordGame, recordMatch } from './stats.js';
 
 export const MAX_PLAYERS = 8;
+const INTRO_MIN = 2.6; // segundos de presentación antes de poder decir «¡Entendido!»
 const SNAP_EVERY = 3; // ticks entre instantáneas (20 Hz)
 const INPUT_EVERY = 2; // ticks entre envíos de input (30 Hz)
 const BOT_NAMES = ['Robotín', 'Tuerca', 'Chip', 'Bip-Bop', 'Voltio', 'Píxel', 'Cacharro', 'Tornillo'];
@@ -47,6 +48,7 @@ export class Game {
     this.peerKeys = {};
     this.tickN = 0;
     this.latch = { a: false, b: false };
+    this.ready = new Set(); // jugadores que ya han leído la presentación
     this.inp = { mx: 0, my: 0, a: false, b: false, aPress: false, bPress: false, aCount: 0, bCount: 0 };
     this.lastScored = null;
     this.prevTotals = null;
@@ -216,6 +218,11 @@ export class Game {
       const p = this.lobby.players.find((x) => x.peerId === peerId);
       if (p && d?.t) p.ping = Math.round(performance.now() - d.t);
     });
+    net.on('listo', (d, peerId) => {
+      if (!this.isHost || this.phase !== PHASE.INTRO || !this.match || d?.k !== this.roundKey()) return;
+      const p = this.lobby.players.find((x) => x.peerId === peerId);
+      if (p) this.hostReady(p.slot);
+    });
     net.on('reaccion', (d, peerId) => {
       const p = this.lobby.players.find((x) => x.peerId === peerId);
       if (typeof d?.e === 'string' && d.e.length <= 4) ui.floatEmoji(d.e, p?.color);
@@ -371,6 +378,7 @@ export class Game {
       res: this.lastScored,
       prev: this.prevTotals,
       pr: !!this.practice,
+      rdy: [...this.ready],
     };
   }
 
@@ -380,6 +388,36 @@ export class Game {
     const dur = phase === PHASE.PLAY ? byId(currentGameId(this.match)).duration * 1.6 + 5 : PHASE_TIME[phase] ?? 0;
     this.enterPhase(phase, phase === PHASE.LOBBY ? 0 : dur);
     if (this.net) this.net.send('partida', this.matchMsg());
+  }
+
+  /** El jugador local dice que ya ha leído la presentación (A, B o el botón). */
+  markReady() {
+    if (this.phase !== PHASE.INTRO || !this.match || this.selfSlot < 0 || this.ready.has(this.selfSlot)) return;
+    if (performance.now() - this.introAt < INTRO_MIN * 1000) return; // la ruleta aún gira
+    this.ready.add(this.selfSlot);
+    sfx('click');
+    this.showReady();
+    if (this.isHost) this.hostReady(this.selfSlot);
+    else this.net?.send('listo', { k: this.roundKey() }, this.hostPeer);
+  }
+
+  /** Anfitrión: apunta a uno como listo; si ya lo están todos los humanos, pasa a la cuenta atrás. */
+  hostReady(slot) {
+    if (this.phase !== PHASE.INTRO) return;
+    this.ready.add(slot);
+    const humans = this.lobby.players.filter((p) => p.connected && !p.bot);
+    if (humans.every((p) => this.ready.has(p.slot))) {
+      // Un respiro para que se vea el último ✔
+      const left = Math.min(0.6, Math.max(0, (this.phaseEnd - performance.now()) / 1000));
+      this.phaseEnd = performance.now() + left * 1000;
+    }
+    this.showReady();
+    if (this.net) this.net.send('partida', this.matchMsg());
+  }
+
+  showReady() {
+    const humans = this.lobby.players.filter((p) => p.connected && !p.bot);
+    ui.introReady({ done: humans.filter((p) => this.ready.has(p.slot)).length, total: humans.length, mine: this.ready.has(this.selfSlot), solo: humans.length <= 1 });
   }
 
   hostPhaseTimeout() {
@@ -427,10 +465,14 @@ export class Game {
     this.roundPids = msg.pids;
     this.lastScored = msg.res;
     this.prevTotals = msg.prev;
+    if (Array.isArray(msg.rdy)) { const mine = this.ready.has(this.selfSlot); this.ready = new Set(msg.rdy); if (mine && msg.ph === PHASE.INTRO) this.ready.add(this.selfSlot); }
     const roundKey = this.match ? this.roundKey() : '';
     const inGame = [PHASE.INTRO, PHASE.COUNTDOWN, PHASE.PLAY].includes(msg.ph);
     if (msg.ph !== this.phase || (inGame && this.cur?.key !== roundKey)) this.enterPhase(msg.ph, msg.left);
-    else this.phaseEnd = performance.now() + msg.left * 1000;
+    else {
+      this.phaseEnd = performance.now() + msg.left * 1000;
+      if (msg.ph === PHASE.INTRO) { this.showReady(); ui.introTime(msg.left); }
+    }
   }
 
   // ================= Fases (todos) =================
@@ -461,7 +503,9 @@ export class Game {
         ui.prompt('');
         ui.spectator(false);
         const def = this.cur.def;
+        if (prevPhase !== PHASE.INTRO || this.introKey !== this.roundKey()) { this.ready = new Set(); this.introAt = performance.now(); this.introKey = this.roundKey(); }
         ui.intro(def, MINIGAMES, { round: this.match.round, rounds: this.match.rounds, tiebreak: !!this.match.tiebreak, duration: left });
+        this.showReady();
         stopMusic();
         break;
       }
@@ -567,8 +611,12 @@ export class Game {
   /** Una vez por fotograma, antes de los ticks: lee el input local. */
   setLocalInput(inp) {
     this.inp = inp;
-    if (inp.aPress) this.latch.a = true;
-    if (inp.bPress) this.latch.b = true;
+    // Las pulsaciones solo se guardan durante el juego (si no, una A de la presentación se colaba al empezar)
+    if (this.phase === PHASE.PLAY) {
+      if (inp.aPress) this.latch.a = true;
+      if (inp.bPress) this.latch.b = true;
+    } else this.latch.a = this.latch.b = false;
+    if (this.phase === PHASE.INTRO && (inp.aPress || inp.bPress)) this.markReady();
   }
 
   /** Paso fijo de simulación (60 Hz). */

@@ -1,8 +1,21 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.6.0',
+    fecha: '2026-12-07',
+    cambios: [
+      'Tres minijuegos nuevos (ya son 22): Carrera de caracoles, Parejas y Aterrizaje.',
+      'Carrera de caracoles: alterna A y B; repetir botón te hace resbalar, las rachas empujan más y hay una cuesta.',
+      'Parejas: un tablero común boca abajo; todos levantan a la vez y quien completa una pareja se la lleva (estrellas doradas = 3). Tres tableros.',
+      'Aterrizaje: baja tu cohete con el motor y combustible limitado; suave, centrado y rápido da más puntos. Viento en las rondas 2 y 3.',
+      'Presentación de cada minijuego más larga (hasta 14 s) con barra de tiempo y botón «¡Entendido!» (o A): cuando todos lo pulsan, empieza antes.',
+      'Presentación compacta en móviles apaisados para que se lea entera.',
+      'Las pulsaciones de A/B se cuentan por evento: ya no se pierde un toque muy rápido (y una A pulsada en la presentación no se cuela en el juego).',
+    ],
+  },
   {
     version: '0.5.0',
     fecha: '2026-12-07',

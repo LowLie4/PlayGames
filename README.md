@@ -17,6 +17,10 @@ de 3/5/8/10 minijuegos; todos juegan el mismo a la vez y se reparten puntos por 
 Controles: WASD/flechas para moverte, **ESPACIO = A**, **SHIFT = B**. Mando: stick/cruceta, A y B.
 En móvil aparecen un joystick y botones en pantalla (se pueden forzar en Ajustes).
 
+Antes de cada minijuego sale su **presentación** (qué hay que hacer y los controles) durante unos 14 s, con
+una barra de tiempo. Pulsa **«¡Entendido!»** (o A) cuando lo hayas leído: si todos los jugadores lo pulsan,
+la cuenta atrás empieza antes.
+
 ### Puntos
 
 | Posición | 1.º | 2.º | 3.º | 4.º | resto |
@@ -49,6 +53,9 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 16 | 🔨 Topos | Reflejos | Agujeros compartidos: el primer martillazo se lleva el topo. Con casco dos golpes, dorado 3, bomba −3 y aturde. |
 | 17 | 🎯 Petanca loca | Precisión | Todos lanzan a la vez hacia el boliche con barra de fuerza; las bolas chocan. 3 rondas (con rocas). 5/3/2/1. |
 | 18 | 🔦 Linterna | Exploración | Laberinto a oscuras con linterna: coge las llaves que destellan (doradas 3). El destello deslumbra a quien tengas delante. |
+| 19 | 🐌 Carrera de caracoles | Machacar botones | Alterna A y B; repetir botón resbala. Las rachas empujan más; cuesta a mitad. Por orden de llegada. |
+| 20 | 🃏 Parejas | Memoria | Tablero común boca abajo; todos levantan a la vez y quien completa la pareja se la lleva (dorada 3). Tres tableros. |
+| 21 | 🚀 Aterrizaje | Habilidad | Motor (A) y empuje lateral con combustible limitado. Suave, centrado y rápido = más puntos. Viento en rondas 2 y 3. |
 
 El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y
 señales salen de la semilla compartida.

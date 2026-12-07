@@ -172,6 +172,8 @@ $('btn-stats').onclick = () => {
   ui.modal('modal-stats', true);
 };
 
+$('intro-listo').onclick = () => game.markReady();
+
 // ---------- Toques en el lienzo (elegir vaso, etc.) ----------
 $('escena').addEventListener('pointerdown', (e) => {
   const nx = (e.clientX / innerWidth) * 2 - 1, ny = -(e.clientY / innerHeight) * 2 + 1;

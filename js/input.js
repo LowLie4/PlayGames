@@ -3,7 +3,10 @@
 
 const keys = new Set();
 let aCount = 0, bCount = 0;
-let prevA = false, prevB = false, prevDirX = 0, prevDirY = 0;
+let prevDirX = 0, prevDirY = 0;
+// Pulsaciones contadas por evento (teclado y botones táctiles): así no se pierde un toque
+// más corto que un fotograma, que importa en los minijuegos de machacar botones.
+let evA = 0, evB = 0, prevPadA = false, prevPadB = false;
 const touch = { mx: 0, my: 0, a: false, b: false };
 let vibrateOn = true;
 
@@ -19,6 +22,7 @@ export function initInput() {
   addEventListener('keydown', (e) => {
     if (isTyping(e)) return;
     keys.add(e.code);
+    if (!e.repeat) { if (KEY_A.includes(e.code)) evA++; else if (KEY_B.includes(e.code)) evB++; }
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -57,12 +61,16 @@ export function poll() {
   if (touch.mx || touch.my) { mx = touch.mx; my = touch.my; }
   const m = Math.hypot(mx, my);
   if (m > 1) { mx /= m; my /= m; }
-  const a = any(KEY_A) || gp.a || touch.a;
-  const b = any(KEY_B) || gp.b || touch.b;
-  const aPress = a && !prevA, bPress = b && !prevB;
-  if (aPress) aCount++;
-  if (bPress) bCount++;
-  prevA = a; prevB = b;
+  const a = any(KEY_A) || gp.a || touch.a || evA > 0;
+  const b = any(KEY_B) || gp.b || touch.b || evB > 0;
+  // El mando se lee por flanco; teclado y táctil, por eventos
+  const padA = gp.a && !prevPadA, padB = gp.b && !prevPadB;
+  prevPadA = gp.a; prevPadB = gp.b;
+  const nA = evA + (padA ? 1 : 0), nB = evB + (padB ? 1 : 0);
+  evA = evB = 0;
+  const aPress = nA > 0, bPress = nB > 0;
+  aCount += nA;
+  bCount += nB;
   const dirX = mx > 0.5 ? 1 : mx < -0.5 ? -1 : 0;
   const left = dirX === -1 && prevDirX !== -1, right = dirX === 1 && prevDirX !== 1;
   prevDirX = dirX;
@@ -118,7 +126,7 @@ export function bindTouchControls(root) {
   stick.addEventListener('pointerup', end);
   stick.addEventListener('pointercancel', end);
   for (const [el, k] of [[btnA, 'a'], [btnB, 'b']]) {
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); touch[k] = true; el.classList.add('on'); });
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); touch[k] = true; if (k === 'a') evA++; else evB++; el.classList.add('on'); });
     const up = () => { touch[k] = false; el.classList.remove('on'); };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);

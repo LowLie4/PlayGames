@@ -205,3 +205,41 @@ input[type=range] { padding: 0; }
 .barra-tension .bt-marca { position: absolute; top: -2px; bottom: -2px; width: 10px; margin-left: -5px; background: #fff; border-radius: 5px; box-shadow: 0 0 8px #fff; }
 .barra-tension::after { content: attr(data-golpes); position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #fff; font-family: var(--display); font-size: 18px; }
 .barra-fuerza { background: linear-gradient(90deg, #3ec300, #ffd23f 55%, #ff5a5f); top: 124px; bottom: auto; height: 30px; }
+
+/* Presentación: botón de «¡Entendido!» y barra de tiempo */
+.intro-pie { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.btn-listo { background: var(--verde); color: #fff; font-size: 18px; padding: 10px 20px; }
+.btn-listo small { opacity: .8; font-size: 13px; }
+.btn-listo:disabled { background: #b9b4d6; cursor: default; }
+.intro-listos { font-weight: 800; color: var(--morado); }
+.intro-tiempo { height: 6px; background: #eeeaf8; border-radius: 3px; margin-top: 12px; overflow: hidden; }
+.intro-tiempo > div { height: 100%; width: 100%; background: var(--amarillo); border-radius: 3px; }
+/* Carrera de caracoles: qué botón toca */
+.caracol-pad { position: absolute; left: 50%; bottom: 20%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; pointer-events: none; z-index: 5; }
+.caracol-pad .cp-k { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 32px; color: #fff; background: #24203f99; box-shadow: inset 0 0 0 4px #fff6; transition: transform .08s, background .08s; }
+.caracol-pad .cp-k.cp-sig { background: var(--verde); transform: scale(1.15); box-shadow: inset 0 0 0 4px #fff, 0 0 18px #3ec300; }
+.caracol-pad .cp-k.cp-mal { background: var(--rojo, #ff5a5f); }
+.caracol-pad .cp-racha { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; white-space: nowrap; font-family: var(--display); color: #fff; text-shadow: 0 2px 0 #0006; font-size: 18px; }
+/* Aterrizaje: combustible y velocidad */
+.panel-cohete { position: absolute; left: 14px; top: 76px; background: #24203fcc; color: #fff; border-radius: 16px; padding: 8px 12px; font-weight: 800; font-size: 16px; pointer-events: none; z-index: 5; min-width: 170px; }
+.panel-cohete .pc-fila { display: flex; align-items: center; gap: 8px; }
+.panel-cohete .pc-barra { flex: 1; height: 12px; background: #ffffff33; border-radius: 6px; overflow: hidden; }
+.panel-cohete .pc-fuel { height: 100%; background: var(--verde); border-radius: 6px; }
+.panel-cohete .pc-fuel.pc-poco { background: var(--rojo); }
+.panel-cohete .pc-vel { margin-top: 4px; }
+.panel-cohete .pc-vel.pc-mal { color: #ffb3b5; }
+/* Pantallas bajas (móvil apaisado): presentación compacta para que quepa todo */
+@media (max-height: 480px) {
+  #ov-intro { gap: 6px; padding: 6px; }
+  #ov-intro .intro-ronda { font-size: 18px; }
+  #ov-intro .ruleta { width: 64px; height: 64px; border-radius: 16px; box-shadow: var(--sombra), 0 0 0 4px var(--amarillo); }
+  #ov-intro .ruleta-tira div { font-size: 40px; }
+  .cartel { padding: 10px 16px; border-radius: 20px; }
+  .cartel-icono { display: none; }
+  .cartel h2 { font-size: 28px; margin: 0; }
+  .cartel p { font-size: 15px; margin: 6px 0; }
+  .cartel-controles { font-size: 13px; padding: 6px 10px; }
+  .intro-pie { margin-top: 8px; }
+  .btn-listo { font-size: 16px; padding: 8px 16px; }
+  .intro-tiempo { margin-top: 8px; }
+}

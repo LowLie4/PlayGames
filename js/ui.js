@@ -100,6 +100,27 @@ export const ui = {
     $('intro-desc').textContent = def.desc;
     $('intro-controles').textContent = '🎮 ' + (def.controls?.keys || '') + (def.controls?.tap ? ` · 📱 ${def.controls.tap}` : '');
     later(() => { cartel.classList.add('visible'); document.body.classList.remove('ruleta-girando'); sfx('go'); }, spin * 1000);
+    this._introSpin = spin;
+    this.introTime(duration, spin);
+  },
+
+  /** Barra que se vacía con el tiempo que queda de presentación. */
+  introTime(left, delay = 0) {
+    const bar = $('intro-barra');
+    const run = Math.max(0.2, left - delay);
+    bar.style.transition = 'none';
+    bar.style.width = delay > 0 ? '100%' : Math.min(100, (left / 12) * 100) + '%';
+    void bar.offsetWidth;
+    bar.style.transition = `width ${run}s linear ${delay}s`;
+    bar.style.width = '0%';
+  },
+
+  /** Quién ha pulsado «¡Entendido!». */
+  introReady({ done, total, mine, solo }) {
+    const btn = $('intro-listo');
+    btn.disabled = mine;
+    btn.innerHTML = mine ? (solo ? '¡Vamos!' : '✔ Esperando a los demás…') : '¡Entendido! <small>(A)</small>';
+    $('intro-listos').textContent = solo ? '' : `Listos: ${done}/${total}`;
   },
 
   countdown(seconds = 3) {
