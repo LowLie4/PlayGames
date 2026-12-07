@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#5ab8ff">
+  <meta name="description" content="PartyGames: minijuegos multijugador en el navegador. Crea una sala, comparte el código y juega con tus amigos.">
+  <title>PartyGames — minijuegos multijugador</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎉</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="escena" aria-hidden="true"></canvas>
+
+  <div id="ui">
+    <!-- INICIO -->
+    <section id="pantalla-inicio" class="pantalla activa">
+      <h1 class="logo">Party<span>Games</span></h1>
+      <p class="lema">¡Minijuegos con amigos, directo en el navegador!</p>
+      <div class="panel perfil">
+        <label class="campo">Tu nombre
+          <input id="perfil-nombre" maxlength="14" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="selector-animal">
+          <button class="btn-redondo" id="animal-prev" aria-label="Animal anterior">◀</button>
+          <span id="animal-nombre">Gato</span>
+          <button class="btn-redondo" id="animal-next" aria-label="Animal siguiente">▶</button>
+        </div>
+        <div class="colores" id="perfil-colores"></div>
+      </div>
+      <div class="menu">
+        <button class="btn grande verde" id="btn-crear">🎉 Crear sala</button>
+        <div class="unirse">
+          <input id="codigo-sala" placeholder="CÓDIGO" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="btn azul" id="btn-unirse">Unirse</button>
+        </div>
+        <button class="btn hidden-ok naranja" id="btn-volver-sala" hidden>↩ Volver a la sala</button>
+        <div class="fila">
+          <button class="btn morado" id="btn-rapida">🤖 Partida con bots</button>
+          <button class="btn amarillo" id="btn-practica">🎯 Práctica</button>
+        </div>
+        <div class="fila">
+          <button class="btn blanco" id="btn-ajustes">⚙️ Ajustes</button>
+          <button class="btn blanco" id="btn-stats">📊 Estadísticas</button>
+        </div>
+      </div>
+      <footer class="pie"><button class="enlace" id="btn-novedades">v<span id="version"></span> · Novedades</button></footer>
+    </section>
+
+    <!-- SALA / VESTÍBULO -->
+    <section id="pantalla-sala" class="pantalla">
+      <div class="panel sala">
+        <div class="sala-cabecera">
+          <div>
+            <div class="mini">Código de sala</div>
+            <div class="codigo" id="sala-codigo">-----</div>
+          </div>
+          <button class="btn blanco peq" id="btn-copiar">🔗 Copiar enlace</button>
+        </div>
+        <ul class="jugadores" id="sala-jugadores"></ul>
+        <div id="sala-anfitrion">
+          <div class="mini">Minijuegos por partida</div>
+          <div class="chips" id="sala-rondas"></div>
+          <div class="fila bots">
+            <span class="mini">Bots</span>
+            <button class="btn-redondo" id="bot-menos">−</button>
+            <button class="btn-redondo" id="bot-mas">+</button>
+          </div>
+          <button class="btn grande verde" id="btn-empezar">▶ ¡Empezar!</button>
+        </div>
+        <p class="espera" id="sala-espera">Esperando a que el anfitrión empiece…</p>
+        <p class="estado-red" id="sala-estado"></p>
+        <button class="btn blanco peq" id="btn-salir-sala">Salir</button>
+      </div>
+    </section>
+
+    <!-- PRÁCTICA -->
+    <section id="pantalla-practica" class="pantalla">
+      <div class="panel ancho">
+        <h2>🎯 Práctica</h2>
+        <p class="mini">Prueba cualquier minijuego sin conexión.</p>
+        <div class="fila bots">
+          <span class="mini">Bots rivales</span>
+          <button class="btn-redondo" id="prac-menos">−</button>
+          <span id="prac-bots">2</span>
+          <button class="btn-redondo" id="prac-mas">+</button>
+        </div>
+        <div class="tarjetas" id="prac-lista"></div>
+        <button class="btn blanco" id="btn-prac-volver">Volver</button>
+      </div>
+    </section>
+
+    <!-- JUEGO (HUD) -->
+    <section id="pantalla-juego" class="pantalla">
+      <div class="hud-arriba">
+        <div class="hud-titulo" id="hud-titulo"></div>
+        <div class="hud-tiempo" id="hud-tiempo"></div>
+      </div>
+      <div class="hud-info" id="hud-info"></div>
+      <ol class="hud-marcador" id="hud-marcador"></ol>
+      <div class="hud-prompt" id="hud-prompt"></div>
+      <div class="hud-espectador" id="hud-espectador" hidden>👀 Mirando — ¡te toca en el siguiente!</div>
+      <div class="tactil" id="tactil" hidden>
+        <div class="stick"><div class="stick-knob"></div></div>
+        <div class="tactil-botones">
+          <button class="btn-b" aria-label="Botón B">B</button>
+          <button class="btn-a" aria-label="Botón A">A</button>
+        </div>
+      </div>
+      <button class="btn-pausa" id="btn-menu-juego" aria-label="Menú">☰</button>
+    </section>
+
+    <!-- CAPAS -->
+    <div class="capa" id="ov-intro">
+      <div class="intro-ronda" id="intro-ronda"></div>
+      <div class="ruleta"><div class="ruleta-tira" id="ruleta-tira"></div></div>
+      <div class="cartel" id="intro-cartel">
+        <div class="cartel-icono" id="intro-icono"></div>
+        <h2 id="intro-nombre"></h2>
+        <div class="cartel-tipo" id="intro-tipo"></div>
+        <p id="intro-desc"></p>
+        <div class="cartel-controles" id="intro-controles"></div>
+      </div>
+    </div>
+    <div class="capa" id="ov-cuenta"><div class="cuenta" id="cuenta-num">3</div></div>
+    <div class="capa" id="ov-resultados">
+      <div class="panel resultados">
+        <h2 id="res-titulo">Resultados</h2>
+        <ol class="lista-res" id="res-lista"></ol>
+      </div>
+    </div>
+    <div class="capa" id="ov-marcador">
+      <div class="panel marcador">
+        <h2 id="marc-titulo">Marcador</h2>
+        <div class="barras" id="marc-barras"></div>
+        <div class="reacciones" id="reacciones"></div>
+      </div>
+    </div>
+    <div class="capa" id="ov-final">
+      <div class="final">
+        <h2 class="ganador" id="final-ganador"></h2>
+        <ol class="podio-lista" id="final-lista"></ol>
+        <div class="fila">
+          <button class="btn verde" id="btn-final-sala">Volver a la sala</button>
+          <button class="btn blanco" id="btn-final-salir">Salir</button>
+        </div>
+      </div>
+    </div>
+    <div class="big" id="big"></div>
+    <div class="toasts" id="toasts"></div>
+
+    <!-- MODALES -->
+    <div class="modal" id="modal-ajustes" hidden>
+      <div class="panel">
+        <h2>⚙️ Ajustes</h2>
+        <label class="campo">Calidad gráfica
+          <select id="aj-calidad"><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select>
+        </label>
+        <label class="campo">Música <input type="range" id="aj-musica" min="0" max="1" step="0.05"></label>
+        <label class="campo">Efectos <input type="range" id="aj-efectos" min="0" max="1" step="0.05"></label>
+        <label class="check"><input type="checkbox" id="aj-vibracion"> Vibración</label>
+        <label class="check"><input type="checkbox" id="aj-tactil"> Forzar controles táctiles</label>
+        <label class="check"><input type="checkbox" id="aj-analitica"> Enviar estadísticas anónimas de uso</label>
+        <p class="mini">Controles: WASD/flechas para moverte, ESPACIO = A, SHIFT = B. Mando: stick, A y B.</p>
+        <div class="fila">
+          <button class="btn rojo peq" id="btn-abandonar" hidden>Abandonar partida</button>
+          <button class="btn verde" data-cerrar>Listo</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal" id="modal-novedades" hidden>
+      <div class="panel ancho"><h2>Novedades</h2><div id="novedades" class="novedades"></div><button class="btn verde" data-cerrar>Cerrar</button></div>
+    </div>
+    <div class="modal" id="modal-stats" hidden>
+      <div class="panel ancho"><h2>📊 Estadísticas</h2><div id="stats" class="stats"></div><button class="btn verde" data-cerrar>Cerrar</button></div>
+    </div>
+    <div class="cargando" id="cargando">Cargando…</div>
+  </div>
+
+  <noscript><p class="sin-js">PartyGames necesita JavaScript activado para funcionar.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

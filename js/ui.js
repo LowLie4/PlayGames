@@ -1,0 +1,224 @@
+// Interfaz DOM: pantallas, cartel/ruleta de minijuego, cuenta atrás, HUD, resultados,
+// marcador animado, podio final, avisos y modales.
+import { sfx } from './audio.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const timers = new Set();
+const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; };
+const ORD = ['', '1.º', '2.º', '3.º', '4.º', '5.º', '6.º', '7.º', '8.º'];
+const MEDAL = ['', '🥇', '🥈', '🥉'];
+
+export const ui = {
+  $,
+  esc,
+  show(name) {
+    for (const s of document.querySelectorAll('.pantalla')) s.classList.toggle('activa', s.id === 'pantalla-' + name);
+    this.screen = name;
+  },
+  overlay(name) {
+    for (const c of document.querySelectorAll('.capa')) c.classList.toggle('activa', c.id === 'ov-' + name);
+  },
+  clearTimers() { for (const t of timers) clearTimeout(t); timers.clear(); },
+  loaded() { $('cargando').classList.add('fuera'); },
+
+  toast(text, ms = 2600) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = text;
+    $('toasts').appendChild(el);
+    setTimeout(() => el.remove(), ms);
+  },
+  big(text, color = '#ffffff') {
+    const el = $('big');
+    el.textContent = text;
+    el.style.color = color;
+    el.style.textShadow = '0 6px 0 #24203f, 0 0 30px #0006';
+    el.classList.remove('ver');
+    void el.offsetWidth;
+    el.classList.add('ver');
+  },
+  prompt(text) { $('hud-prompt').textContent = text || ''; },
+  floatEmoji(emoji, color) {
+    const el = document.createElement('div');
+    el.className = 'flotante';
+    el.textContent = emoji;
+    el.style.left = 20 + Math.random() * 60 + '%';
+    el.style.bottom = '10%';
+    if (color) el.style.filter = `drop-shadow(0 0 6px ${color})`;
+    document.getElementById('ui').appendChild(el);
+    setTimeout(() => el.remove(), 2100);
+  },
+
+  // ---------- Sala ----------
+  renderLobby(lobby, { isHost, selfKey, status }) {
+    $('sala-codigo').textContent = lobby.code || '-----';
+    const ul = $('sala-jugadores');
+    ul.innerHTML = lobby.players.map((p) => `
+      <li class="${p.key === selfKey ? 'yo' : ''} ${p.connected ? '' : 'caido'}">
+        <span class="punto" style="background:${esc(p.color)}"></span>
+        <span>${esc(p.name)}</span>
+        ${p.key === lobby.hostKey ? '<span class="etq">👑</span>' : p.bot ? '<span class="etq" style="background:#9b5de5">BOT</span>' : !p.connected ? '<span class="etq" style="background:#999">caído</span>' : p.ping ? `<span class="etq" style="background:#2ec4b6">${p.ping} ms</span>` : ''}
+      </li>`).join('');
+    $('sala-anfitrion').hidden = !isHost;
+    $('sala-espera').hidden = isHost;
+    $('sala-rondas').querySelectorAll('.chip').forEach((c) => c.classList.toggle('sel', Number(c.dataset.n) === lobby.rounds));
+    const n = lobby.players.filter((p) => p.connected).length;
+    $('btn-empezar').disabled = n < 2;
+    $('btn-empezar').textContent = n < 2 ? 'Faltan jugadores (o añade bots)' : `▶ ¡Empezar! (${n})`;
+    $('sala-estado').textContent = status || '';
+  },
+
+  // ---------- Cartel + ruleta ----------
+  intro(def, all, { round, rounds, tiebreak, duration = 5 }) {
+    this.overlay('intro');
+    $('intro-ronda').textContent = tiebreak ? '⚡ ¡DESEMPATE! ⚡' : rounds === 1 ? 'Práctica' : `Minijuego ${round + 1} de ${rounds}`;
+    const cartel = $('intro-cartel');
+    cartel.classList.remove('visible');
+    // Ruleta: tira de iconos que frena en el elegido
+    const tira = $('ruleta-tira');
+    const H = tira.parentElement.clientHeight || 120;
+    const icons = [];
+    for (let i = 0; i < 18; i++) icons.push(all[(i * 7 + round) % all.length].icon);
+    icons.push(def.icon);
+    tira.innerHTML = icons.map((ic) => `<div style="height:${H}px">${ic}</div>`).join('');
+    const spin = Math.min(2.2, duration * 0.45);
+    tira.style.transition = 'none';
+    tira.style.transform = 'translateY(0)';
+    void tira.offsetWidth;
+    tira.style.transition = `transform ${spin}s cubic-bezier(.15,.7,.25,1)`;
+    tira.style.transform = `translateY(${-H * (icons.length - 1)}px)`;
+    let k = 0;
+    const tick = () => { if (k++ < 14) { sfx('roulette'); later(tick, 40 + k * k * 1.2); } };
+    tick();
+    $('intro-icono').textContent = def.icon;
+    $('intro-nombre').textContent = def.name;
+    $('intro-tipo').textContent = def.kind || '';
+    $('intro-desc').textContent = def.desc;
+    $('intro-controles').textContent = '🎮 ' + (def.controls?.keys || '') + (def.controls?.tap ? ` · 📱 ${def.controls.tap}` : '');
+    later(() => { cartel.classList.add('visible'); sfx('go'); }, spin * 1000);
+  },
+
+  countdown(seconds = 3) {
+    this.overlay('cuenta');
+    const el = $('cuenta-num');
+    const show = (n) => {
+      el.textContent = n > 0 ? n : '¡YA!';
+      el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+      sfx(n > 0 ? 'tick' : 'go');
+    };
+    for (let i = 0; i < seconds; i++) later(() => show(seconds - i), i * 1000);
+    this._showCount = show;
+  },
+  /** "¡YA!" al empezar a jugar (se llama al entrar en la fase de juego). */
+  go() {
+    if (this._showCount) {
+      this.overlay('cuenta');
+      this._showCount(0);
+    }
+    later(() => this.overlay(null), 700);
+  },
+
+  // ---------- HUD ----------
+  hud({ title, time, info, scores }) {
+    if (title !== undefined) $('hud-titulo').textContent = title;
+    if (time !== undefined) {
+      const el = $('hud-tiempo');
+      el.textContent = time == null ? '' : Math.ceil(time);
+      el.classList.toggle('poco', time != null && time <= 5);
+    }
+    if (info !== undefined) $('hud-info').textContent = info;
+    if (scores !== undefined) {
+      $('hud-marcador').innerHTML = (scores || []).map((s) => `<li><span class="punto" style="background:${esc(s.color)}"></span>${esc(s.name)}<b>${s.score}</b></li>`).join('');
+    }
+  },
+  spectator(on) { $('hud-espectador').hidden = !on; },
+
+  // ---------- Resultados ----------
+  results(def, scored, players, selfSlot) {
+    this.overlay('resultados');
+    $('res-titulo').textContent = `${def.icon} ${def.name}`;
+    $('res-lista').innerHTML = scored.map((e, i) => {
+      const p = players[e.pid] || {};
+      return `<li style="animation-delay:${i * 0.12}s;${e.pid === selfSlot ? 'outline:3px solid #00a6ed' : ''}">
+        <span class="pos">${MEDAL[e.rank] || ORD[e.rank] || e.rank}</span>
+        <span class="punto" style="background:${esc(p.color)}"></span>
+        <span>${esc(p.name ?? '?')}<div class="det">${esc(e.label ?? '')}</div></span>
+        <span class="pts">${e.points != null ? '+' + e.points : ''}</span></li>`;
+    }).join('');
+  },
+
+  /** Marcador con barras que suben desde el total anterior. */
+  scores(prev, totals, players, title = 'Marcador') {
+    this.overlay('marcador');
+    $('marc-titulo').textContent = title;
+    const ids = Object.keys(totals).map(Number).sort((a, b) => (prev[b] ?? 0) - (prev[a] ?? 0));
+    const max = Math.max(10, ...Object.values(totals));
+    const cont = $('marc-barras');
+    cont.innerHTML = ids.map((pid) => {
+      const p = players[pid] || {};
+      return `<div class="barra" data-pid="${pid}"><span class="nom">${esc(p.name ?? '?')}</span>
+        <div class="pista"><div class="relleno" style="background:${esc(p.color)};width:${((prev[pid] ?? 0) / max) * 100}%"></div></div>
+        <span class="tot">${prev[pid] ?? 0}</span><span class="suma"></span></div>`;
+    }).join('');
+    const rowH = 36;
+    later(() => {
+      ids.forEach((pid) => {
+        const row = cont.querySelector(`[data-pid="${pid}"]`);
+        const add = (totals[pid] ?? 0) - (prev[pid] ?? 0);
+        row.querySelector('.relleno').style.width = ((totals[pid] ?? 0) / max) * 100 + '%';
+        const s = row.querySelector('.suma');
+        s.textContent = add ? '+' + add : '';
+        s.classList.add('ver');
+        const tot = row.querySelector('.tot');
+        const from = prev[pid] ?? 0, to = totals[pid] ?? 0;
+        const t0 = performance.now();
+        const anim = () => {
+          const u = Math.min(1, (performance.now() - t0) / 1500);
+          tot.textContent = Math.round(from + (to - from) * u);
+          if (u < 1) requestAnimationFrame(anim);
+        };
+        anim();
+      });
+      let k = 0;
+      const tick = () => { if (k++ < 10) { sfx('points'); later(tick, 120); } };
+      tick();
+    }, 500);
+    // Reordenar al final de la animación
+    later(() => {
+      const sorted = ids.slice().sort((a, b) => (totals[b] ?? 0) - (totals[a] ?? 0));
+      ids.forEach((pid, i) => {
+        const row = cont.querySelector(`[data-pid="${pid}"]`);
+        row.style.transform = `translateY(${(sorted.indexOf(pid) - i) * rowH}px)`;
+      });
+    }, 2200);
+  },
+
+  final(ranking, players, selfSlot) {
+    this.overlay('final');
+    const w = players[ranking[0]?.pid];
+    $('final-ganador').textContent = w ? `🏆 ¡${w.name} gana! 🏆` : 'Fin de la partida';
+    $('final-lista').innerHTML = ranking.map((e) => {
+      const p = players[e.pid] || {};
+      return `<li style="${e.pid === selfSlot ? 'outline:3px solid #00a6ed' : ''}">${MEDAL[e.rank] || ORD[e.rank]} <span class="punto" style="background:${esc(p.color)}"></span>${esc(p.name ?? '?')} · ${e.score}</li>`;
+    }).join('');
+  },
+
+  touch(controls, force) {
+    const show = force;
+    $('tactil').hidden = !show || !controls;
+    if (!controls) return;
+    document.querySelector('.stick').classList.toggle('oculto', !controls.move);
+    const a = document.querySelector('.btn-a'), b = document.querySelector('.btn-b');
+    a.hidden = !controls.a; b.hidden = !controls.b;
+    a.innerHTML = `A<span class="lbl">${esc(controls.a || '')}</span>`;
+    b.innerHTML = `B<span class="lbl">${esc(controls.b || '')}</span>`;
+  },
+
+  changelog(list) {
+    $('novedades').innerHTML = list.map((v) => `<h3>v${esc(v.version)} · ${esc(v.fecha)}</h3><ul>${v.cambios.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>`).join('');
+  },
+  modal(id, open = true) { $(id).hidden = !open; },
+};
+
+export { ORD, MEDAL };
