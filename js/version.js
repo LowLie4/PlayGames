@@ -1,8 +1,19 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.4.0',
+    fecha: '2026-12-07',
+    cambios: [
+      'Ocho minijuegos nuevos: Secuencia, Lluvia de cosas, Pintura, Patata bomba, Cuenta ovejas, El intruso, Globos y Ritmo (ya son 14).',
+      'Trileros más difícil: 5 rondas, hasta 5 vasos, cruces dobles a la vez, amagos y mezclas que se aceleran; menos tiempo para elegir.',
+      'La ruleta ya no destripa el minijuego: un telón tapa el escenario y el HUD hasta que se revela.',
+      'Si dos jugadores llevan el mismo color, el que llega después recibe uno libre.',
+      'Nuevos sonidos (notas, globos, explosión, ritmo) y controles con flechas arriba/abajo.',
+    ],
+  },
   {
     version: '0.3.0',
     fecha: '2026-12-07',

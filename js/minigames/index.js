@@ -1,10 +1,19 @@
-// Registro de minijuegos. ¡SOLO CRECE AL FINAL! (el índice puede usarse en red y estadísticas)
+// Registro de minijuegos. ¡SOLO SE AÑADE AL FINAL! El índice es estable (las partidas guardadas
+// y la red pueden referirse a él), así que nunca se reordena ni se borra un elemento.
 import trileros from './trileros.js';
 import equilibrio from './equilibrio.js';
 import parkour from './parkour.js';
 import reflejos from './reflejos.js';
 import baldosas from './baldosas.js';
 import monedas from './monedas.js';
+import secuencia from './secuencia.js';
+import lluvia from './lluvia.js';
+import pintura from './pintura.js';
+import patata from './patata.js';
+import ovejas from './ovejas.js';
+import intruso from './intruso.js';
+import globos from './globos.js';
+import ritmo from './ritmo.js';
 
 export const MINIGAMES = [
   trileros, // 0
@@ -13,10 +22,16 @@ export const MINIGAMES = [
   reflejos, // 3
   baldosas, // 4
   monedas, // 5
+  secuencia, // 6
+  lluvia, // 7
+  pintura, // 8
+  patata, // 9
+  ovejas, // 10
+  intruso, // 11
+  globos, // 12
+  ritmo, // 13
 ];
 
-/** Minijuego usado para desempatar al final de la partida. */
 export const TIEBREAK_GAME = 'reflejos';
-
 export const byId = (id) => MINIGAMES.find((m) => m.id === id);
 export const poolIds = () => MINIGAMES.filter((m) => !m.hidden).map((m) => m.id);

@@ -1,6 +1,6 @@
 // Vista de Trileros: mesa, vasos y bola. Cámara frontal elevada.
 import { THREE, mat, makeAvatars, animateAnimal } from '../render.js';
-import { cupLayoutAt, PH, TRI_SHOW } from './trileros.js';
+import { cupLayoutAt, stepAt, PH, TRI_SHOW } from './trileros.js';
 
 const GAP = 2.3;
 
@@ -125,8 +125,8 @@ export function createView(ctx) {
     let layout;
     if (sim.ph === PH.SHUFFLE) {
       layout = cupLayoutAt(r, sim.phT);
-      const k = Math.floor(sim.phT / r.dur);
-      if (k !== lastSwap && k < r.swaps.length) { lastSwap = k; ctx.sfx('swap'); }
+      const k = stepAt(r, sim.phT);
+      if (k !== lastSwap && k < r.swaps.length && sim.phT >= r.swaps[k].t0) { lastSwap = k; ctx.sfx('swap'); }
     } else layout = cupLayoutAt(r, sim.ph === PH.SHOW ? 0 : 1e9);
     cups.forEach((c, i) => {
       c.visible = i < n;

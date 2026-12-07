@@ -121,6 +121,11 @@ input[type=range] { padding: 0; }
 /* Capas */
 .capa { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: radial-gradient(#24203f55, #24203fbb); padding: 16px; }
 .capa.activa { display: flex; animation: aparecer .25s; }
+/* Telón opaco detrás de la ruleta: se abre al revelar el minijuego */
+#ov-intro::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at 50% 40%, #3a2f6b, #1b1733); opacity: 0; transition: opacity .5s; pointer-events: none; }
+#ov-intro { isolation: isolate; }
+.ruleta-girando #ov-intro::before { opacity: 1; transition: none; }
+.ruleta-girando #pantalla-juego > *:not(.btn-pausa), .ruleta-girando #big { visibility: hidden; }
 @keyframes aparecer { from { opacity: 0; } }
 .intro-ronda { font-family: var(--display); font-size: 26px; color: #fff; text-shadow: 0 3px 0 #0004; }
 .ruleta { width: 120px; height: 120px; overflow: hidden; border-radius: 28px; background: #fff; box-shadow: var(--sombra), 0 0 0 6px var(--amarillo); position: relative; }
@@ -187,3 +192,9 @@ input[type=range] { padding: 0; }
   .cartel p { font-size: 15px; margin: 4px 0; } .cartel h2 { font-size: 30px; }
   .ruleta { width: 80px; height: 80px; } .ruleta-tira div { height: 80px; font-size: 48px; }
 }
+
+/* Selector de número (Cuenta ovejas) */
+.selector-num { position: absolute; left: 50%; bottom: 25%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: #fffffff0; padding: 12px 16px; border-radius: 28px; box-shadow: var(--sombra); z-index: 5; }
+.selector-num .btn { min-width: 64px; min-height: 64px; font-size: 30px; padding: 6px 14px; }
+.selector-num .sn-ok { font-size: 22px; }
+.selector-num .sn-valor { font-family: var(--display); font-size: 52px; min-width: 84px; text-align: center; color: #24203f; }

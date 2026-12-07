@@ -120,7 +120,15 @@ export class Game {
     }
   }
 
+  /** Color libre: si otro jugador ya lo lleva, el primero de la paleta que nadie use. */
+  freeColor(color, exceptKey = null) {
+    const used = new Set(this.lobby.players.filter((x) => x.key !== exceptKey).map((x) => x.color));
+    if (color && !used.has(color)) return color;
+    return BOT_COLORS.find((c) => !used.has(c)) || color || BOT_COLORS[0];
+  }
+
   addPlayer({ key, name, color, animal, bot = false, peerId = null }) {
+    color = this.freeColor(color, key);
     const p = { slot: this.slotCounter++, key, name, color, animal, bot, peerId, connected: true, order: this.orderCounter++ };
     this.lobby.players.push(p);
     if (this.match) addPlayer(this.match, p.slot);
@@ -226,7 +234,7 @@ export class Game {
       // Reconexión: mismo hueco, misma puntuación
       p.peerId = peerId;
       p.connected = true;
-      Object.assign(p, { name: perfil.name || p.name, color: perfil.color || p.color, animal: perfil.animal || p.animal });
+      Object.assign(p, { name: perfil.name || p.name, color: this.freeColor(perfil.color || p.color, p.key), animal: perfil.animal || p.animal });
       ui.toast(`${p.name} ha vuelto`);
     } else {
       if (this.lobby.players.length >= MAX_PLAYERS) { this.net.send('expulsar', { motivo: 'llena' }, peerId); return; }
@@ -466,7 +474,7 @@ export class Game {
         ui.hud({ title: `${this.cur.def.icon} ${this.cur.def.name}` });
         ui.spectator(this.selfSlot < 0 || !this.cur.pids.includes(this.selfSlot));
         ui.touch(this.cur.def.controls, this.settings.tactil && this.cur.pids.includes(this.selfSlot));
-        playMusic(this.cur.seed);
+        if (this.cur.def.music !== false) playMusic(this.cur.seed);
         if (this.settings.tactil && matchMedia('(orientation: portrait)').matches && this.cur.def.controls?.move) ui.toast('📱 Gira el móvil para verlo mejor', 3000);
         break;
       case PHASE.RESULTS: {
@@ -526,7 +534,7 @@ export class Game {
       cur.view = mod.createView({
         gfx: this.gfx, sim, players: this.players, selfPid: pids.includes(this.selfSlot) ? this.selfSlot : -1,
         sendAction: (data) => this.sendAction(data),
-        ui: { prompt: (t) => ui.prompt(t), big: (t, c) => ui.big(t, c), toast: (t) => ui.toast(t) },
+        ui: { prompt: (t) => ui.prompt(t), big: (t, c) => ui.big(t, c), toast: (t) => ui.toast(t), layer: document.getElementById('pantalla-juego') },
         sfx, rumble,
       });
     }).catch((e) => { console.error('No se pudo cargar la vista', e); ui.toast('Error cargando el minijuego'); });

@@ -1,9 +1,9 @@
 // Entrada unificada: teclado, mando (Gamepad API) y controles táctiles en pantalla.
-// Cada fotograma `poll()` devuelve {mx, my, a, b, aPress, bPress, left, right, aCount, bCount}.
+// Cada fotograma `poll()` devuelve {mx, my, a, b, aPress, bPress, left, right, up, down, aCount, bCount}.
 
 const keys = new Set();
 let aCount = 0, bCount = 0;
-let prevA = false, prevB = false, prevDirX = 0;
+let prevA = false, prevB = false, prevDirX = 0, prevDirY = 0;
 const touch = { mx: 0, my: 0, a: false, b: false };
 let vibrateOn = true;
 
@@ -66,7 +66,10 @@ export function poll() {
   const dirX = mx > 0.5 ? 1 : mx < -0.5 ? -1 : 0;
   const left = dirX === -1 && prevDirX !== -1, right = dirX === 1 && prevDirX !== 1;
   prevDirX = dirX;
-  return { mx, my, a, b, aPress, bPress, left, right, aCount, bCount };
+  const dirY = my > 0.5 ? 1 : my < -0.5 ? -1 : 0;
+  const up = dirY === -1 && prevDirY !== -1, down = dirY === 1 && prevDirY !== 1;
+  prevDirY = dirY;
+  return { mx, my, a, b, aPress, bPress, left, right, up, down, aCount, bCount };
 }
 
 /** Empaqueta el input para la red: [mx, my, botones, contA, contB] */

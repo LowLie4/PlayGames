@@ -30,18 +30,28 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 
 | # | Minijuego | Tipo | Idea |
 |---|---|---|---|
-| 0 | 🥤 Trileros | Observación | Sigue la bola bajo los vasos; la mezcla es cada vez más rápida. Elige en secreto. |
+| 0 | 🥤 Trileros | Observación | Sigue la bola bajo los vasos. 5 rondas: más vasos, más velocidad, cruces dobles y amagos. Elige en secreto. |
 | 1 | ⚖️ Equilibrio | Caos físico | Plataforma que se inclina y encoge; embiste a los demás. Último en pie gana. |
 | 2 | 🏃 Parkour | Habilidad | Carrera lateral: plataformas móviles, ascensores, martillos, pistones, trampolines. Por orden de llegada. |
 | 3 | ⚡ Reflejos | Reflejos | Pulsa al ver el verde; adelantarse penaliza; señales trampa. Menos milisegundos gana. **Es el desempate** (3 rondas). |
 | 4 | 🟨 Baldosas | Habilidad | Si te quedas quieto, la baldosa se agrieta y cae; salta los huecos. Último en pie gana. |
 | 5 | 🪙 Monedas | Habilidad | Recoge monedas (gemas = 3); embiste para que los demás suelten las suyas. |
+| 6 | 🎹 Secuencia | Memoria | Repite la serie de cuatro pulsadores; cada ronda crece. Un fallo y fuera. |
+| 7 | 🍉 Lluvia de cosas | Esquivar | Caen sandías, yunques y rocas; sus sombras avisan. Dos vidas; aguanta más que nadie. |
+| 8 | 🎨 Pintura | Territorio | Pinta el suelo pisándolo; chapuzón con A y botes de pintura. Más casillas gana. |
+| 9 | 🥔 Patata bomba | Caos | Pasa la patata tocando a otro antes de que estalle. El último que quede gana. |
+| 10 | 🐑 Cuenta ovejas | Observación | Cuenta solo los animales pedidos. Exacto 3 puntos, a uno 2, a dos 1. |
+| 11 | 🔍 El intruso | Observación | Encuentra el objeto distinto (color, postura, tamaño o detalle). Fallar te deja sin ronda. |
+| 12 | 🎈 Globos | Puntería | Mirilla propia: globos normales +1, dorados +3, enfadados −3. |
+| 13 | 🥁 Ritmo | Ritmo | Pulsa al compás cuando la nota llega al tambor: perfecto 3, bien 1, pulsar sin nota −1. |
 
 El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y
 señales salen de la semilla compartida.
 
-Ideas en cartera: lluvia de objetos, encontrar el intruso, rey de la colina, pintar el suelo, patata caliente,
-contar animales, tiro al globo, ritmo.
+Ideas en cartera: rey de la colina, carrera de relevos, construir torres.
+
+Si dos jugadores eligen el mismo color, el anfitrión le asigna otro libre al que llega después (en Pintura
+el color es tu territorio).
 
 ## Tecnología
 
@@ -97,7 +107,9 @@ vendor/               three, trystero y fuentes, con sus licencias
 1. `js/minigames/mijuego.js`: exporta por defecto `{ id, name, icon, kind, desc, controls, duration, createSim, loadView }`.
    `createSim(seed, pids, opts)` devuelve la simulación pura descrita en `js/minigames/common.js`
    (`step`, `action`, `results`, `snapshot`, `applySnapshot`, `botInput`, `dropPlayer`, `hud`, `fx`).
-2. `js/minigames/mijuego.view.js`: `createView(ctx)` → `{ update(dt, input), onTap?, dispose }`.
+2. `js/minigames/mijuego.view.js`: `createView(ctx)` → `{ update(dt, input, jugando), onTap?, dispose }`.
+   `ctx.ui.layer` es la capa DOM del juego por si necesitas controles propios (p. ej. el selector de número
+   de Cuenta ovejas); quítalos en `dispose`. `music: false` en la definición apaga la música de fondo.
 3. Añádelo **al final** de `MINIGAMES` en `js/minigames/index.js`. Los tests genéricos lo prueban solos.
 
 ## Desarrollo

@@ -18,6 +18,8 @@ export const ui = {
   },
   overlay(name) {
     for (const c of document.querySelectorAll('.capa')) c.classList.toggle('activa', c.id === 'ov-' + name);
+    // Mientras gira la ruleta no se debe adivinar el minijuego por el escenario ni por el HUD
+    if (name !== 'intro') document.body.classList.remove('ruleta-girando');
   },
   clearTimers() { for (const t of timers) clearTimeout(t); timers.clear(); },
   loaded() { $('cargando').classList.add('fuera'); },
@@ -72,6 +74,7 @@ export const ui = {
   // ---------- Cartel + ruleta ----------
   intro(def, all, { round, rounds, tiebreak, duration = 5 }) {
     this.overlay('intro');
+    document.body.classList.add('ruleta-girando');
     $('intro-ronda').textContent = tiebreak ? '⚡ ¡DESEMPATE! ⚡' : rounds === 1 ? 'Práctica' : `Minijuego ${round + 1} de ${rounds}`;
     const cartel = $('intro-cartel');
     cartel.classList.remove('visible');
@@ -96,7 +99,7 @@ export const ui = {
     $('intro-tipo').textContent = def.kind || '';
     $('intro-desc').textContent = def.desc;
     $('intro-controles').textContent = '🎮 ' + (def.controls?.keys || '') + (def.controls?.tap ? ` · 📱 ${def.controls.tap}` : '');
-    later(() => { cartel.classList.add('visible'); sfx('go'); }, spin * 1000);
+    later(() => { cartel.classList.add('visible'); document.body.classList.remove('ruleta-girando'); sfx('go'); }, spin * 1000);
   },
 
   countdown(seconds = 3) {

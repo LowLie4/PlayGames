@@ -4,36 +4,62 @@ import { makeRng, mixSeed } from '../rng.js';
 import { rankEntries } from '../points.js';
 import { r3, syncTime } from './common.js';
 
+// Cada ronda: vasos, pasos de mezcla, duración media de un paso, probabilidad de cruce doble
+// (dos parejas a la vez) y de finta (amagan con cruzarse y vuelven a su sitio).
 export const TRI_ROUNDS = [
-  { cups: 3, swaps: 5, dur: 0.5 },
-  { cups: 4, swaps: 7, dur: 0.4 },
-  { cups: 4, swaps: 9, dur: 0.32 },
-  { cups: 5, swaps: 11, dur: 0.26 },
+  { cups: 3, steps: 7, dur: 0.4, doubles: 0, fakes: 0 },
+  { cups: 4, steps: 9, dur: 0.32, doubles: 0.25, fakes: 0 },
+  { cups: 4, steps: 11, dur: 0.27, doubles: 0.4, fakes: 0.15 },
+  { cups: 5, steps: 13, dur: 0.23, doubles: 0.5, fakes: 0.2 },
+  { cups: 5, steps: 15, dur: 0.19, doubles: 0.6, fakes: 0.25 },
 ];
 export const TRI_SHOW = 2.0;
-export const TRI_CHOOSE = 6;
+export const TRI_CHOOSE = 5;
 export const TRI_REVEAL = 2.4;
 export const PH = { SHOW: 0, SHUFFLE: 1, CHOOSE: 2, REVEAL: 3 };
 
-/** Plan completo de la partida: bola inicial, intercambios y posición final de la bola. */
+function pickPair(rng, cups, used) {
+  for (let tries = 0; tries < 30; tries++) {
+    const a = rng.int(0, cups - 1);
+    let b = rng.int(0, cups - 2);
+    if (b >= a) b++;
+    if (!used.has(a) && !used.has(b)) return [a, b];
+  }
+  return null;
+}
+
+/**
+ * Plan completo: bola inicial, pasos de mezcla y hueco final de la bola.
+ * Paso = {pairs: [[a,b], ...], fake: bool, t0, d} con t0 = inicio y d = duración.
+ * Dentro de una ronda los pasos se aceleran (del 115 % al 80 % de la duración media).
+ */
 export function trilerosPlan(seed) {
   const rng = makeRng(mixSeed(seed, 'trileros'));
   return TRI_ROUNDS.map((cfg) => {
     const ball = rng.int(0, cfg.cups - 1); // índice de vaso (empieza en su hueco)
     const swaps = [];
-    let prev = '';
-    while (swaps.length < cfg.swaps) {
-      const a = rng.int(0, cfg.cups - 1);
-      let b = rng.int(0, cfg.cups - 2);
-      if (b >= a) b++;
-      const key = Math.min(a, b) + '-' + Math.max(a, b);
+    let prev = '', t = 0;
+    while (swaps.length < cfg.steps) {
+      const used = new Set();
+      const first = pickPair(rng, cfg.cups, used);
+      const key = [...first].sort().join('-');
       if (key === prev) continue; // no repetir el mismo cruce seguido (sería "deshacer")
       prev = key;
-      swaps.push([a, b]);
+      first.forEach((x) => used.add(x));
+      const pairs = [first];
+      if (cfg.cups >= 4 && rng.chance(cfg.doubles)) {
+        const second = pickPair(rng, cfg.cups, used);
+        if (second) pairs.push(second);
+      }
+      const fake = swaps.length > 0 && rng.chance(cfg.fakes);
+      const k = swaps.length / Math.max(1, cfg.steps - 1);
+      const d = Math.round(cfg.dur * (1.15 - 0.35 * k) * 1000) / 1000;
+      swaps.push({ pairs, fake, t0: Math.round(t * 1000) / 1000, d });
+      t += d;
     }
     const cupAt = [...Array(cfg.cups).keys()];
-    for (const [a, b] of swaps) [cupAt[a], cupAt[b]] = [cupAt[b], cupAt[a]];
-    return { ...cfg, ball, swaps, ballSlot: cupAt.indexOf(ball) };
+    for (const st of swaps) if (!st.fake) for (const [a, b] of st.pairs) [cupAt[a], cupAt[b]] = [cupAt[b], cupAt[a]];
+    return { ...cfg, ball, swaps, total: Math.round(t * 1000) / 1000, ballSlot: cupAt.indexOf(ball) };
   });
 }
 
@@ -43,30 +69,40 @@ export function trilerosPlan(seed) {
  */
 export function cupLayoutAt(round, elapsed) {
   const cupAt = [...Array(round.cups).keys()];
-  const k = Math.min(round.swaps.length, Math.floor(elapsed / round.dur));
-  for (let i = 0; i < k; i++) {
-    const [a, b] = round.swaps[i];
-    [cupAt[a], cupAt[b]] = [cupAt[b], cupAt[a]];
+  let cur = null;
+  for (const st of round.swaps) {
+    if (elapsed >= st.t0 + st.d) {
+      if (!st.fake) for (const [a, b] of st.pairs) [cupAt[a], cupAt[b]] = [cupAt[b], cupAt[a]];
+    } else { cur = st; break; }
   }
   const pos = [];
   cupAt.forEach((cup, slot) => (pos[cup] = { x: slot, z: 0 }));
-  if (k < round.swaps.length) {
-    const u = (elapsed - k * round.dur) / round.dur;
-    const e = u * u * (3 - 2 * u);
-    const [a, b] = round.swaps[k];
-    const ca = cupAt[a], cb = cupAt[b];
-    const depth = 0.55 * Math.sin(Math.PI * e) * Math.min(1.6, Math.abs(b - a));
-    pos[ca] = { x: a + (b - a) * e, z: depth };
-    pos[cb] = { x: b + (a - b) * e, z: -depth };
+  if (cur && elapsed >= cur.t0) {
+    const u = (elapsed - cur.t0) / cur.d;
+    // La finta va hasta el 45 % del cruce y vuelve
+    const e = cur.fake ? 0.45 * Math.sin(Math.PI * u) : u * u * (3 - 2 * u);
+    cur.pairs.forEach(([a, b], i) => {
+      const ca = cupAt[a], cb = cupAt[b];
+      const sign = i % 2 ? -1 : 1;
+      const depth = sign * 0.55 * Math.sin(Math.PI * (cur.fake ? u : e)) * Math.min(1.6, Math.abs(b - a));
+      pos[ca] = { x: a + (b - a) * e, z: depth };
+      pos[cb] = { x: b + (a - b) * e, z: -depth };
+    });
   }
   return pos;
 }
 
-export function phaseLength(round, ph) {
-  return ph === PH.SHOW ? TRI_SHOW : ph === PH.SHUFFLE ? round.swaps.length * round.dur + 0.25 : ph === PH.CHOOSE ? TRI_CHOOSE : TRI_REVEAL;
+/** Índice del paso de mezcla en curso (para el sonido). */
+export function stepAt(round, elapsed) {
+  for (let i = 0; i < round.swaps.length; i++) if (elapsed < round.swaps[i].t0 + round.swaps[i].d) return i;
+  return round.swaps.length;
 }
 
-const BOT_ACC = [0.92, 0.78, 0.62, 0.5];
+export function phaseLength(round, ph) {
+  return ph === PH.SHOW ? TRI_SHOW : ph === PH.SHUFFLE ? round.total + 0.3 : ph === PH.CHOOSE ? TRI_CHOOSE : TRI_REVEAL;
+}
+
+const BOT_ACC = [0.85, 0.7, 0.55, 0.45, 0.35];
 
 export function createSim(seed, pids) {
   const plan = trilerosPlan(seed);
@@ -168,9 +204,9 @@ export default {
   name: 'Trileros',
   icon: '🥤',
   kind: 'Observación',
-  desc: 'Sigue la bola con la vista. Los vasos se mezclan cada vez más rápido: elige en secreto dónde está.',
+  desc: 'Sigue la bola con la vista. Los vasos se mezclan cada vez más rápido, a pares y con amagos: elige en secreto dónde está.',
   controls: { move: false, a: 'Elegir', tap: 'Toca un vaso', keys: '←/→ para mover, ESPACIO para elegir (o haz clic en un vaso)' },
-  duration: 60,
+  duration: 75,
   showTimer: false,
   resultLabel: (e) => `${e.score} ${e.score === 1 ? 'acierto' : 'aciertos'}`,
   createSim,

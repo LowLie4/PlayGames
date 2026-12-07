@@ -74,6 +74,17 @@ const SFX = {
   fanfare: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone({ f, t: i === 5 ? 0.6 : 0.16, type: 'square', v: 0.13, at: i * 0.13 })),
   roulette: () => tone({ f: 900 + Math.random() * 200, t: 0.03, type: 'square', v: 0.06 }),
   join: () => { tone({ f: 600, t: 0.1, type: 'triangle', v: 0.2 }); tone({ f: 900, t: 0.15, type: 'triangle', v: 0.2, at: 0.08 }); },
+  // Notas de los pads (Secuencia) y del ritmo
+  note0: () => tone({ f: 392, t: 0.32, type: 'triangle', v: 0.25 }),
+  note1: () => tone({ f: 494, t: 0.32, type: 'triangle', v: 0.25 }),
+  note2: () => tone({ f: 587, t: 0.32, type: 'triangle', v: 0.25 }),
+  note3: () => tone({ f: 784, t: 0.32, type: 'triangle', v: 0.25 }),
+  pop: () => { noise({ t: 0.06, v: 0.35, freq: 2500, q: 0.7 }); tone({ f: 900, f2: 300, t: 0.08, type: 'square', v: 0.08 }); },
+  boom: () => { tone({ f: 120, f2: 30, t: 0.7, type: 'sawtooth', v: 0.3 }); noise({ t: 0.6, v: 0.5, freq: 300, q: 0.5 }); },
+  beat: () => { tone({ f: 150, f2: 50, t: 0.12, type: 'sine', v: 0.45 }); noise({ t: 0.03, v: 0.12, freq: 5000, q: 1 }); },
+  hihat: () => noise({ t: 0.04, v: 0.1, freq: 7000, q: 1.5 }),
+  splash: () => { noise({ t: 0.3, v: 0.3, freq: 700, q: 0.4 }); tone({ f: 400, f2: 200, t: 0.2, type: 'sine', v: 0.15 }); },
+  baa: () => { tone({ f: 330, f2: 300, t: 0.35, type: 'sawtooth', v: 0.06 }); tone({ f: 335, f2: 305, t: 0.35, type: 'square', v: 0.03 }); },
   leave: () => { tone({ f: 600, t: 0.1, type: 'triangle', v: 0.2 }); tone({ f: 400, t: 0.15, type: 'triangle', v: 0.2, at: 0.08 }); },
 };
 
