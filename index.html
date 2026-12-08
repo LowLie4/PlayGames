@@ -109,6 +109,8 @@
         </div>
       </div>
       <button class="btn-pausa" id="btn-menu-juego" aria-label="Menú">☰</button>
+      <button class="btn-pausa btn-ayuda" id="btn-ayuda-juego" aria-label="Indicaciones del minijuego">❔</button>
+      <div class="panel-ayuda" id="panel-ayuda" hidden></div>
     </section>
 
     <!-- CAPAS -->
@@ -128,7 +130,7 @@
         <div class="intro-tiempo"><div id="intro-barra"></div></div>
       </div>
     </div>
-    <div class="capa" id="ov-cuenta"><div class="cuenta" id="cuenta-num">3</div></div>
+    <div class="capa" id="ov-cuenta"><div class="cuenta" id="cuenta-num">3</div><div class="cuenta-ayuda" id="cuenta-ayuda" hidden></div></div>
     <div class="capa" id="ov-resultados">
       <div class="panel resultados">
         <h2 id="res-titulo">Resultados</h2>
@@ -154,6 +156,19 @@
     </div>
     <div class="big" id="big"></div>
     <div class="toasts" id="toasts"></div>
+
+    <!-- CHAT DE TEXTO (en sala y en partida) -->
+    <div class="chat" id="chat" hidden>
+      <button class="chat-boton" id="chat-boton" aria-label="Chat">💬<span class="chat-aviso" id="chat-aviso" hidden></span></button>
+      <div class="chat-panel" id="chat-panel" hidden>
+        <ul class="chat-lista" id="chat-lista"></ul>
+        <form class="chat-form" id="chat-form" autocomplete="off">
+          <input id="chat-texto" maxlength="140" placeholder="Escribe un mensaje…" enterkeyhint="send">
+          <button class="btn verde peq" type="submit">Enviar</button>
+        </form>
+      </div>
+      <div class="chat-burbujas" id="chat-burbujas"></div>
+    </div>
 
     <!-- MODALES -->
     <div class="modal" id="modal-ajustes" hidden>

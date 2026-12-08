@@ -19,6 +19,7 @@ export const NET_EVENTS = [
   'pong', // 9
   'reaccion', // 10 cualquiera → todos: emoji
   'listo', // 11 invitado → anfitrión: {k: clave de ronda} ya ha leído la presentación
+  'chat', // 12 cualquiera → todos: {t: texto} mensaje del chat
 ];
 
 export const APP_ID = 'partygames-p2p-v1';

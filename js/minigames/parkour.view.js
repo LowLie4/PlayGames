@@ -106,14 +106,42 @@ export function createView(ctx) {
     W.add(avatars[pid]);
   });
   let time = 0;
+  // Modo espectador: al llegar a la meta (o si solo miras) sigues a otro corredor; ←/→, A/B o un toque cambian
+  let watch = -1;
+  const racing = () => sim.pids.filter((pid) => sim.P[pid].connected && !sim.P[pid].finished && pid !== selfPid);
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 8), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
+  marker.rotation.x = Math.PI;
+  marker.visible = false;
+  W.add(marker);
+  const bar = document.createElement('div');
+  bar.className = 'espectar';
+  bar.hidden = true;
+  ctx.ui.layer.appendChild(bar);
+  let barKey = '';
+  const spectating = () => { const me = sim.P[selfPid]; return !me || me.finished; };
+  function cycle(dir) {
+    const list = racing();
+    if (!list.length) return;
+    const i = list.indexOf(watch);
+    watch = list[(i + dir + list.length) % list.length];
+    ctx.sfx('click');
+  }
   const follow = () => {
     const me = sim.P[selfPid];
-    if (me) return me;
-    return sim.pids.map((p) => sim.P[p]).sort((a, b) => b.x - a.x)[0];
+    if (me && !me.finished) return me;
+    const list = racing();
+    if (!list.length) return me || sim.pids.map((p) => sim.P[p]).sort((a, b) => b.x - a.x)[0];
+    // Por defecto, el que va más adelantado de los que siguen corriendo
+    if (!list.includes(watch)) watch = list.slice().sort((a, b) => sim.P[b].x - sim.P[a].x)[0];
+    return sim.P[watch];
   };
 
-  function update(dt) {
+  function update(dt, inp = {}) {
     time += dt;
+    if (spectating()) {
+      if (inp.left || inp.bPress) cycle(-1);
+      if (inp.right || inp.aPress) cycle(1);
+    }
     const t = sim.t;
     course.boxes.forEach((b, i) => {
       if (!b.w) { meshes[i].position.set((b.x0 + b.x1) / 2, b.top, 0); return; }
@@ -146,6 +174,15 @@ export function createView(ctx) {
     }
     sim.fx.length = 0;
     const f = follow();
+    const watching = spectating() && f && f.pid !== selfPid && !f.finished;
+    marker.visible = !!watching;
+    if (watching) marker.position.set(f.x, f.y + 3.1 + Math.sin(time * 5) * 0.12, avatars[f.pid].userData.lane);
+    const key = watching ? `${f.pid}|${racing().length}` : '';
+    if (key !== barKey) {
+      barKey = key;
+      bar.hidden = !watching;
+      if (watching) bar.textContent = `👀 Mirando a ${players[f.pid]?.name ?? '?'}` + (racing().length > 1 ? '  ·  ◀ ▶ para cambiar' : '');
+    }
     if (f) {
       const cp = course.checkpoints[f.cp];
       const fx = f.deadT > 0 ? cp.x : f.x, fy = f.deadT > 0 ? cp.y : Math.max(f.y, -2);
@@ -154,5 +191,5 @@ export function createView(ctx) {
   }
   gfx.camPos.set(-1, 3.8, 14);
   gfx.camLook.set(0.5, 1.4, 0);
-  return { update, dispose() {} };
+  return { update, onTap: () => { if (spectating()) cycle(1); }, dispose() { bar.remove(); } };
 }

@@ -14,6 +14,7 @@ import { ROUND_OPTIONS, PHASE } from './match.js';
 import { normalizeCode, isValidCode } from './net.js';
 import { TICK, MAX_DT } from './minigames/common.js';
 import { getStats } from './stats.js';
+import { initChat } from './chat.js';
 
 const $ = ui.$;
 const params = new URLSearchParams(location.search);
@@ -31,6 +32,7 @@ const playerKey = NET_MODE === 'local'
 const gfx = new Gfx($('escena'), settings.calidad);
 const showcase = new Showcase(gfx);
 const game = new Game({ gfx, showcase, getProfile: async () => profile, playerKey, settings });
+game.chat = initChat(game, ui);
 window.__pg = { game, gfx, ui }; // para depurar y para las pruebas automáticas
 
 function applySettings() {
@@ -173,6 +175,8 @@ $('btn-stats').onclick = () => {
 };
 
 $('intro-listo').onclick = () => game.markReady();
+$('btn-ayuda-juego').onclick = () => ui.toggleHelp();
+$('panel-ayuda').onclick = () => ui.toggleHelp();
 
 // ---------- Toques en el lienzo (elegir vaso, etc.) ----------
 $('escena').addEventListener('pointerdown', (e) => {
@@ -190,6 +194,7 @@ function loop(now) {
   game.setLocalInput(poll());
   while (acc >= TICK) { game.tick(TICK); acc -= TICK; }
   if (!game.frame(dt)) showcase.update(dt);
+  game.chat.update();
   gfx.update(dt);
   requestAnimationFrame(loop);
 }

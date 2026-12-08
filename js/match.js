@@ -14,7 +14,7 @@ export const PHASE = {
 };
 
 /** Duración (s) de cada fase que no es de juego. */
-export const PHASE_TIME = { intro: 14, countdown: 3, results: 4, scores: 5.5, final: 12 };
+export const PHASE_TIME = { intro: 30, countdown: 3, results: 4, scores: 5.5, final: 12 };
 
 export const ROUND_OPTIONS = [3, 5, 8, 10];
 export const DEFAULT_ROUNDS = 5;

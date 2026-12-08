@@ -1,8 +1,19 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.7.0',
+    fecha: '2026-12-08',
+    cambios: [
+      'La presentación de cada minijuego dura ahora hasta 30 s (antes 14): hay tiempo de sobra para leerla. «¡Entendido!» se puede pulsar a partir de 4 s.',
+      'Durante la cuenta atrás se repiten la descripción y los controles del minijuego.',
+      'Botón ❔ en pleno juego para volver a ver las instrucciones.',
+      'Chat de texto en las salas en red (botón 💬 o tecla T): en el vestíbulo y durante la partida, con burbujas y aviso de mensajes sin leer.',
+      'Parkour: al llegar a la meta puedes mirar a los corredores que siguen en carrera y cambiar con ◀ ▶.',
+    ],
+  },
   {
     version: '0.6.0',
     fecha: '2026-12-07',

@@ -16,7 +16,7 @@ import { KEYS, save } from './storage.js';
 import { recordGame, recordMatch } from './stats.js';
 
 export const MAX_PLAYERS = 8;
-const INTRO_MIN = 2.6; // segundos de presentación antes de poder decir «¡Entendido!»
+const INTRO_MIN = 4; // segundos de presentación antes de poder decir «¡Entendido!» (para no saltarla sin querer)
 const SNAP_EVERY = 3; // ticks entre instantáneas (20 Hz)
 const INPUT_EVERY = 2; // ticks entre envíos de input (30 Hz)
 const BOT_NAMES = ['Robotín', 'Tuerca', 'Chip', 'Bip-Bop', 'Voltio', 'Píxel', 'Cacharro', 'Tornillo'];
@@ -223,6 +223,7 @@ export class Game {
       const p = this.lobby.players.find((x) => x.peerId === peerId);
       if (p) this.hostReady(p.slot);
     });
+    net.on('chat', (d, peerId) => this.chat?.receive(d, peerId));
     net.on('reaccion', (d, peerId) => {
       const p = this.lobby.players.find((x) => x.peerId === peerId);
       if (typeof d?.e === 'string' && d.e.length <= 4) ui.floatEmoji(d.e, p?.color);
@@ -503,7 +504,7 @@ export class Game {
         ui.prompt('');
         ui.spectator(false);
         const def = this.cur.def;
-        if (prevPhase !== PHASE.INTRO || this.introKey !== this.roundKey()) { this.ready = new Set(); this.introAt = performance.now(); this.introKey = this.roundKey(); }
+        if (prevPhase !== PHASE.INTRO || this.introKey !== this.roundKey()) { this.ready = new Set(); this.introAt = performance.now(); this.introKey = this.roundKey(); this.chat?.onGameStart(); }
         ui.intro(def, MINIGAMES, { round: this.match.round, rounds: this.match.rounds, tiebreak: !!this.match.tiebreak, duration: left });
         this.showReady();
         stopMusic();
@@ -511,13 +512,14 @@ export class Game {
       }
       case PHASE.COUNTDOWN:
         ui.show('juego');
-        ui.countdown(Math.round(left) || 3);
+        ui.countdown(Math.round(left) || 3, this.cur.def);
         ui.touch(this.cur.def.controls, this.settings.tactil);
         break;
       case PHASE.PLAY:
         ui.show('juego');
         if (prevPhase === PHASE.COUNTDOWN) ui.go(); else ui.overlay(null);
         ui.hud({ title: `${this.cur.def.icon} ${this.cur.def.name}` });
+        ui.setHelp(this.cur.def);
         ui.spectator(this.selfSlot < 0 || !this.cur.pids.includes(this.selfSlot));
         ui.touch(this.cur.def.controls, this.settings.tactil && this.cur.pids.includes(this.selfSlot));
         if (this.cur.def.music !== false) playMusic(this.cur.seed);

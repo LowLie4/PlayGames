@@ -101,6 +101,7 @@ export const ui = {
     $('intro-controles').textContent = '🎮 ' + (def.controls?.keys || '') + (def.controls?.tap ? ` · 📱 ${def.controls.tap}` : '');
     later(() => { cartel.classList.add('visible'); document.body.classList.remove('ruleta-girando'); sfx('go'); }, spin * 1000);
     this._introSpin = spin;
+    this._introTotal = Math.max(1, duration - spin);
     this.introTime(duration, spin);
   },
 
@@ -109,7 +110,7 @@ export const ui = {
     const bar = $('intro-barra');
     const run = Math.max(0.2, left - delay);
     bar.style.transition = 'none';
-    bar.style.width = delay > 0 ? '100%' : Math.min(100, (left / 12) * 100) + '%';
+    bar.style.width = delay > 0 ? '100%' : Math.min(100, (left / (this._introTotal || 30)) * 100) + '%';
     void bar.offsetWidth;
     bar.style.transition = `width ${run}s linear ${delay}s`;
     bar.style.width = '0%';
@@ -123,8 +124,18 @@ export const ui = {
     $('intro-listos').textContent = solo ? '' : `Listos: ${done}/${total}`;
   },
 
-  countdown(seconds = 3) {
+  /** Texto de ayuda de un minijuego (descripción y controles). */
+  helpHtml(def) {
+    const ctl = (def.controls?.keys || '') + (def.controls?.tap ? ` · 📱 ${def.controls.tap}` : '');
+    return `<b>${esc(def.icon)} ${esc(def.name)}</b><p>${esc(def.desc)}</p><div class="ayuda-controles">🎮 ${esc(ctl)}</div>`;
+  },
+
+  countdown(seconds = 3, def = null) {
     this.overlay('cuenta');
+    // Las indicaciones siguen a la vista durante la cuenta atrás
+    const ay = $('cuenta-ayuda');
+    ay.innerHTML = def ? this.helpHtml(def) : '';
+    ay.hidden = !def;
     const el = $('cuenta-num');
     const show = (n) => {
       el.textContent = n > 0 ? n : '¡YA!';
@@ -135,6 +146,19 @@ export const ui = {
     this._showCount = show;
   },
   /** "¡YA!" al empezar a jugar (se llama al entrar en la fase de juego). */
+  /** Botón ❔ del juego: vuelve a mostrar las indicaciones del minijuego en curso. */
+  setHelp(def) {
+    this._helpDef = def;
+    $('panel-ayuda').hidden = true;
+  },
+  toggleHelp() {
+    const pa = $('panel-ayuda');
+    if (!this._helpDef) return;
+    pa.innerHTML = this.helpHtml(this._helpDef) + '<div class="mini">Toca para cerrar</div>';
+    pa.hidden = !pa.hidden;
+    clearTimeout(this._helpT);
+    if (!pa.hidden) this._helpT = setTimeout(() => { pa.hidden = true; }, 12000);
+  },
   go() {
     if (this._showCount) {
       this.overlay('cuenta');
