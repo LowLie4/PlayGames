@@ -1,8 +1,17 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.7.0';
+export const VERSION = '0.7.1';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.7.1',
+    fecha: '2026-12-08',
+    cambios: [
+      'Parejas ahora es por turnos: en tu turno levantas dos cartas; si son pareja te la llevas y vuelves a jugar, si no le toca al siguiente.',
+      'Parejas: 10 s por jugada (con barra de tiempo), aviso de a quién le toca y aro bajo su personaje; si se acaba el tiempo pasa el turno.',
+      'Parejas: un solo tablero más grande (20 cartas, 24 con 4 o más jugadores) y mucho más tiempo: termina al llevarse la última pareja (tope de 170 s).',
+    ],
+  },
   {
     version: '0.7.0',
     fecha: '2026-12-08',

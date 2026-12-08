@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TICK } from '../js/minigames/common.js';
 import caracoles, { CA_LEN, CA_SLIP, pressesFrom, trackY, HILL, HILL_H } from '../js/minigames/caracoles.js';
-import parejas, { parejasBoard, BOARDS, GOLD, CARD, SHOW_MATCH, SHOW_MISS, HOLD_MAX } from '../js/minigames/parejas.js';
+import parejas, { parejasBoard, BOARDS, GOLD, CARD, SHOW_MATCH, SHOW_MISS, TURN_TIME, boardFor, turnOrder } from '../js/minigames/parejas.js';
 import aterrizaje, { ST, PH, AT_Y0, aterrizajePlan, landPoints, SAFE_VY } from '../js/minigames/aterrizaje.js';
 import { MINIGAMES } from '../js/minigames/index.js';
 
@@ -64,45 +64,83 @@ test('parejas: cada tablero tiene parejas completas y una dorada', () => {
 
 const pairOf = (sim, sym, not = -1) => sim.cards.findIndex((c, i) => c.sym === sym && i !== not);
 
-test('parejas: acertar te la llevas; fallar se tapan y esperas', () => {
-  const sim = parejas.createSim(3, [0, 1]);
-  const a = 0, b = pairOf(sim, sim.cards[0].sym, 0);
-  const other = sim.cards.findIndex((c, i) => i !== a && c.sym !== sim.cards[a].sym);
-  sim.action(0, { k: 'flip', b: 0, c: a });
-  sim.action(1, { k: 'flip', b: 0, c: a }); // ya está levantada
-  assert.equal(sim.P[1].sel.length, 0);
-  sim.action(0, { k: 'flip', b: 0, c: b });
-  run(sim, SHOW_MATCH + 0.05);
-  assert.equal(sim.cards[a].st, CARD.TAKEN);
-  assert.equal(sim.P[0].score, sim.cards[a].sym === GOLD ? 3 : 1);
-  const c1 = sim.cards.findIndex((c) => c.st === CARD.DOWN);
-  const c2 = sim.cards.findIndex((c, i) => c.st === CARD.DOWN && c.sym !== sim.cards[c1].sym);
-  sim.action(1, { k: 'flip', b: 0, c: c1 });
-  sim.action(1, { k: 'flip', b: 0, c: c2 });
-  sim.action(1, { k: 'flip', b: 0, c: other }); // ya tiene dos
-  assert.equal(sim.P[1].sel.length, 2);
-  run(sim, SHOW_MISS + 0.05);
-  assert.equal(sim.cards[c1].st, CARD.DOWN);
-  assert.equal(sim.P[1].misses, 1);
+const flip = (sim, pid, c) => sim.action(pid, { k: 'flip', b: sim.bi, c });
+const downPair = (sim, miss = false) => {
+  const a = sim.cards.findIndex((c) => c.st === CARD.DOWN);
+  const b = sim.cards.findIndex((c, i) => i !== a && c.st === CARD.DOWN && (miss ? c.sym !== sim.cards[a].sym : c.sym === sim.cards[a].sym));
+  return [a, b];
+};
+
+test('parejas: un solo tablero según los jugadores y orden de turnos con semilla', () => {
+  assert.equal(parejas.createSim(1, [0, 1]).cards.length, BOARDS[boardFor(2)][0] * BOARDS[boardFor(2)][1]);
+  assert.equal(parejas.createSim(1, [0, 1, 2, 3, 4]).cards.length, 24);
+  assert.deepEqual(turnOrder(7, 4), turnOrder(7, 4));
+  assert.deepEqual([...turnOrder(7, 4)].sort(), [0, 1, 2, 3]);
 });
 
-test('parejas: no se puede acaparar una carta y al acabar el tablero sale el siguiente', () => {
-  const sim = parejas.createSim(4, [0, 1]);
-  sim.action(0, { k: 'flip', b: 0, c: 0 });
-  run(sim, HOLD_MAX + 0.1);
-  assert.equal(sim.cards[0].st, CARD.DOWN);
-  assert.equal(sim.P[0].sel.length, 0);
-  // Resolver todo el primer tablero
-  for (let i = 0; i < sim.cards.length; i++) {
-    if (sim.cards[i].st !== CARD.DOWN) continue;
-    const j = pairOf(sim, sim.cards[i].sym, i);
-    sim.action(0, { k: 'flip', b: 0, c: i });
-    sim.action(0, { k: 'flip', b: 0, c: j });
+test('parejas: por turnos; acertar repite turno y fallar lo pasa', () => {
+  const sim = parejas.createSim(3, [0, 1]);
+  const first = sim.turnPid, other = first === 0 ? 1 : 0;
+  const [a, b] = downPair(sim);
+  flip(sim, other, a); // no es su turno
+  assert.equal(sim.cards[a].st, CARD.DOWN);
+  flip(sim, first, a);
+  flip(sim, first, a); // ya está levantada
+  assert.equal(sim.P[first].sel.length, 1);
+  flip(sim, first, b);
+  run(sim, SHOW_MATCH + 0.05);
+  assert.equal(sim.cards[a].st, CARD.TAKEN);
+  assert.equal(sim.P[first].score, sim.cards[a].sym === GOLD ? 3 : 1);
+  assert.equal(sim.turnPid, first, 'acierto: vuelve a jugar');
+  const [c1, c2] = downPair(sim, true);
+  const c3 = sim.cards.findIndex((c, i) => c.st === CARD.DOWN && i !== c1 && i !== c2);
+  flip(sim, first, c1);
+  flip(sim, first, c2);
+  flip(sim, first, c3); // ya tiene dos
+  assert.equal(sim.P[first].sel.length, 2);
+  run(sim, SHOW_MISS + 0.05);
+  assert.equal(sim.cards[c1].st, CARD.DOWN);
+  assert.equal(sim.P[first].misses, 1);
+  assert.equal(sim.turnPid, other, 'fallo: pasa el turno');
+});
+
+test('parejas: si se acaba el tiempo de la jugada pasa el turno, y se salta a quien se va', () => {
+  const sim = parejas.createSim(4, [0, 1, 2]);
+  const t0 = sim.turnPid;
+  flip(sim, t0, 0);
+  run(sim, TURN_TIME + 0.1);
+  assert.equal(sim.cards[0].st, CARD.DOWN, 'la carta levantada se tapa');
+  assert.notEqual(sim.turnPid, t0);
+  assert.equal(sim.P[t0].misses, 1);
+  const t1 = sim.turnPid;
+  sim.dropPlayer(t1);
+  run(sim, 0.05);
+  assert.ok(sim.turnPid !== t1 && sim.P[sim.turnPid].active);
+});
+
+test('parejas: al llevarse la última pareja termina', () => {
+  const sim = parejas.createSim(5, [0, 1]);
+  while (sim.cards.some((c) => c.st === CARD.DOWN)) {
+    const [a, b] = downPair(sim);
+    flip(sim, sim.turnPid, a);
+    flip(sim, sim.turnPid, b);
     run(sim, SHOW_MATCH + 0.05);
   }
   run(sim, 2);
-  assert.equal(sim.bi, 1);
-  assert.equal(sim.cards.length, BOARDS[1][0] * BOARDS[1][1]);
+  assert.ok(sim.done);
+  assert.ok(sim.t < 60);
+});
+
+test('parejas: el invitado reproduce turno y cartas desde la instantánea', () => {
+  const host = parejas.createSim(6, [0, 1, 2]);
+  const guest = parejas.createSim(6, [0, 1, 2]);
+  const [a] = downPair(host);
+  flip(host, host.turnPid, a);
+  run(host, 0.2);
+  guest.applySnapshot(host.snapshot(), 2);
+  assert.equal(guest.turnPid, host.turnPid);
+  assert.equal(guest.cards[a].st, CARD.UP);
+  assert.ok(Math.abs(guest.turnEnd - host.turnEnd) < 0.01);
 });
 
 // ---------- Aterrizaje ----------

@@ -62,7 +62,7 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 17 | 🎯 Petanca loca | Precisión | Todos lanzan a la vez hacia el boliche con barra de fuerza; las bolas chocan. 3 rondas (con rocas). 5/3/2/1. |
 | 18 | 🔦 Linterna | Exploración | Laberinto a oscuras con linterna: coge las llaves que destellan (doradas 3). El destello deslumbra a quien tengas delante. |
 | 19 | 🐌 Carrera de caracoles | Machacar botones | Alterna A y B; repetir botón resbala. Las rachas empujan más; cuesta a mitad. Por orden de llegada. |
-| 20 | 🃏 Parejas | Memoria | Tablero común boca abajo; todos levantan a la vez y quien completa la pareja se la lleva (dorada 3). Tres tableros. |
+| 20 | 🃏 Parejas | Memoria | Por turnos: levanta dos cartas; si son pareja te la llevas y repites, si no pasa el turno (10 s por jugada). Tablero de 20 cartas (24 con 4 o más jugadores); la dorada vale 3. |
 | 21 | 🚀 Aterrizaje | Habilidad | Motor (A) y empuje lateral con combustible limitado. Suave, centrado y rápido = más puntos. Viento en rondas 2 y 3. |
 
 El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y

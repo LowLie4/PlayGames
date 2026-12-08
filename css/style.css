@@ -271,3 +271,9 @@ input[type=range] { padding: 0; }
 
 /* Parkour: barra del modo espectador */
 .espectar { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); background: #24203fcc; color: #fff; border-radius: 14px; padding: 8px 16px; font-weight: 800; font-size: 17px; pointer-events: none; white-space: nowrap; z-index: 5; }
+.parejas-turno { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); background: #24203fd9; color: #fff; border-radius: 14px; padding: 10px 12px 12px; font-weight: 800; font-size: 16px; pointer-events: none; z-index: 5; border: 3px solid var(--c, #ffd23f); width: min(190px, 21vw); box-sizing: border-box; text-align: center; line-height: 1.25; }
+.parejas-turno.mio { background: #3a2f7ae6; font-size: 18px; }
+.parejas-turno .pt-nombre { display: block; }
+.parejas-turno .pt-tiempo { display: block; height: 7px; margin-top: 6px; border-radius: 4px; background: #ffffff33; overflow: hidden; }
+.parejas-turno .pt-tiempo i { display: block; height: 100%; width: 100%; background: var(--c, #ffd23f); transition: width 0.1s linear; }
+.parejas-turno.prisa .pt-tiempo i { background: #ff5a5f; }

@@ -1,19 +1,22 @@
-// PAREJAS — un tablero de cartas boca abajo para todos. Cada uno levanta dos a la vez (con su
-// cursor): si son pareja se la lleva; si no, se vuelven a tapar y espera un momento. Lo que
-// levantan los demás también lo ves… ¡memoriza! La pareja de estrellas doradas vale 3.
+// PAREJAS — memoria por turnos sobre un tablero de cartas boca abajo. En tu turno levantas dos:
+// si son pareja te la llevas y vuelves a jugar; si no, se ven un momento (¡todos las memorizan!)
+// y le toca al siguiente. Cada jugada tiene un tiempo máximo. La pareja de estrellas doradas vale 3.
 import { makeRng, mixSeed } from '../rng.js';
 import { rankEntries } from '../points.js';
 import { syncTime, r3 } from './common.js';
 
-export const PA_DURATION = 75;
+export const PA_DURATION = 170; // tope; normalmente acaba antes, al llevarse la última pareja
 export const BOARDS = [[4, 4], [5, 4], [6, 4]]; // columnas, filas
 export const GOLD = 12; // símbolo de la pareja dorada
 export const NSYM = 12;
-export const SHOW_MATCH = 0.45; // segundos que se ven las dos antes de llevártelas
-export const SHOW_MISS = 1.0; // segundos que se ven si fallas (y no puedes levantar otra)
-export const NEXT_BOARD = 1.4;
-export const HOLD_MAX = 4; // una carta sola no se puede retener más de esto
+export const SHOW_MATCH = 0.6; // segundos que se ven las dos antes de llevártelas
+export const SHOW_MISS = 1.4; // segundos que se ven si fallas (antes de pasar el turno)
+export const TURN_TIME = 10; // segundos por jugada (levantar las dos cartas)
+export const NEXT_BOARD = 1.4; // pausa tras la última pareja antes de terminar
 export const CARD = { DOWN: 0, UP: 1, TAKEN: 2 };
+
+/** Tablero según el número de jugadores: más gente, más cartas. */
+export const boardFor = (n) => (n <= 3 ? 1 : 2);
 
 /** Tablero bi: {cols, rows, syms[]} (siempre igual para la misma semilla). */
 export function parejasBoard(seed, bi) {
@@ -26,38 +29,48 @@ export function parejasBoard(seed, bi) {
 }
 export const pairPoints = (sym) => (sym === GOLD ? 3 : 1);
 
+/** Orden de turnos (índices de jugador), igual para todos con la misma semilla. */
+export function turnOrder(seed, n) {
+  return makeRng(mixSeed(seed, 'parejas-turnos')).shuffle([...Array(n).keys()]);
+}
+
 export function createSim(seed, pids) {
   const P = {};
   pids.forEach((pid, i) => { P[pid] = { pid, i, score: 0, pairs: 0, misses: 0, sel: [], cd: 0, res: 0, active: true, mem: null }; });
   const list = pids.map((p) => P[p]);
-  let board = parejasBoard(seed, 0);
-  let cards = board.syms.map((sym) => ({ sym, st: CARD.DOWN, by: -1 }));
+  const order = turnOrder(seed, pids.length);
+  const bi = boardFor(pids.length);
+  const board = parejasBoard(seed, bi);
+  const cards = board.syms.map((sym) => ({ sym, st: CARD.DOWN, by: -1 }));
   const sim = {
-    t: 0, done: false, pids, P, fx: [], remote: false, bi: 0, clearAt: 0,
+    t: 0, done: false, pids, P, fx: [], remote: false, bi, clearAt: 0, order,
+    turn: order[0], // índice (p.i) del jugador al que le toca; -1 = esperando al anfitrión
+    turnEnd: TURN_TIME,
     get board() { return board; },
     get cards() { return cards; },
+    /** pid del jugador en turno (o undefined). */
+    get turnPid() { return pids[sim.turn]; },
     step(dt) {
       if (sim.done) return;
       sim.t += dt;
-      const anyDown = cards.some((c) => c.st === CARD.DOWN);
-      for (const p of list) {
-        p.cd = Math.max(0, p.cd - dt);
-        if (p.sel.length === 2 && sim.t >= p.res) resolve(p);
-        // Nadie puede acaparar una carta: si la tienes sola demasiado (o ya no quedan más), se tapa
-        if (!sim.remote && p.sel.length === 1 && (sim.t - p.selAt > HOLD_MAX || (!anyDown && sim.t - p.selAt > 0.8))) {
-          const c = cards[p.sel[0]];
-          if (c.st === CARD.UP) { c.st = CARD.DOWN; c.by = -1; }
-          p.sel = [];
-          sim.fx.push({ k: 'release', pid: p.pid });
-        }
-      }
+      const cur = list[sim.turn];
+      if (cur && cur.sel.length === 2 && sim.t >= cur.res) resolve(cur);
+      for (const p of list) p.cd = Math.max(0, p.cd - dt);
       if (!sim.clearAt && cards.every((c) => c.st === CARD.TAKEN)) {
         sim.clearAt = r3(sim.t + NEXT_BOARD);
         sim.fx.push({ k: 'clear' });
       }
-      if (!sim.remote && sim.clearAt && sim.t >= sim.clearAt) {
-        if (sim.bi + 1 >= BOARDS.length) { sim.done = true; return; }
-        newBoard(sim.bi + 1);
+      if (!sim.remote) {
+        if (sim.clearAt) { if (sim.t >= sim.clearAt) sim.done = true; }
+        else if (!cur || !cur.active) nextTurn();
+        else if (cur.sel.length < 2 && sim.t >= sim.turnEnd) {
+          // Se acabó el tiempo de la jugada: se tapa lo levantado y pasa el turno
+          for (const i of cur.sel) if (cards[i].st === CARD.UP) { cards[i].st = CARD.DOWN; cards[i].by = -1; }
+          cur.sel = [];
+          cur.misses++;
+          sim.fx.push({ k: 'timeout', pid: cur.pid });
+          nextTurn();
+        }
       }
       if (sim.t >= PA_DURATION) sim.done = true;
     },
@@ -65,17 +78,16 @@ export function createSim(seed, pids) {
     action(pid, data) {
       const p = P[pid];
       if (!p || !p.active || data?.k !== 'flip' || data.b !== sim.bi || sim.clearAt) return;
+      if (sim.turn !== p.i || p.sel.length >= 2 || p.cd > 0) return;
       const c = cards[data.c];
-      if (!c || c.st !== CARD.DOWN || p.sel.length >= 2 || p.cd > 0) return;
+      if (!c || c.st !== CARD.DOWN) return;
       c.st = CARD.UP; c.by = p.i;
       p.sel.push(data.c);
-      if (p.sel.length === 1) p.selAt = sim.t;
       if (sim.remote) (p.pend ||= []).push({ c: data.c, at: sim.t });
       sim.fx.push({ k: 'flip', pid, c: data.c });
       if (p.sel.length === 2) {
         const [a, b] = p.sel.map((i) => cards[i]);
         p.res = sim.t + (a.sym === b.sym ? SHOW_MATCH : SHOW_MISS);
-        if (a.sym !== b.sym) p.cd = SHOW_MISS;
       }
     },
     results() {
@@ -85,7 +97,7 @@ export function createSim(seed, pids) {
       const flat = [];
       for (const c of cards) flat.push(c.st, c.by);
       return [
-        [r3(sim.t), sim.done ? 1 : 0, sim.bi, sim.clearAt],
+        [r3(sim.t), sim.done ? 1 : 0, sim.bi, sim.clearAt, sim.turn, r3(sim.turnEnd)],
         list.map((p) => [p.score, p.pairs, p.sel[0] ?? -1, p.sel[1] ?? -1, r3(p.cd), p.misses, p.active ? 1 : 0, r3(Math.max(0, p.res - sim.t))]),
         flat,
       ];
@@ -95,8 +107,10 @@ export function createSim(seed, pids) {
       sim.remote = true;
       syncTime(sim, h[0]);
       sim.done = !!h[1];
-      if (h[2] !== sim.bi) newBoard(h[2]);
       sim.clearAt = h[3];
+      if (h[4] !== sim.turn && h[4] >= 0) sim.fx.push({ k: 'turn', pid: pids[h[4]] });
+      sim.turn = h[4];
+      sim.turnEnd = h[5];
       const me = P[selfPid];
       // Las cartas que acabamos de levantar nosotros se respetan hasta que el anfitrión se entere
       if (me?.pend) me.pend = me.pend.filter((x) => sim.t - x.at < 0.6);
@@ -117,30 +131,35 @@ export function createSim(seed, pids) {
         p.score = row[0]; p.pairs = row[1]; p.misses = row[5]; p.active = !!row[6];
         const sel = [row[2], row[3]].filter((x) => x >= 0);
         if (p === me) for (const x of pending) if (!sel.includes(x) && sel.length < 2) sel.push(x);
-        if (sel.length === 1 && p.sel.length !== 1) p.selAt = sim.t;
         p.sel = sel;
-        p.cd = row[4];
+        p.cd = p === me && sim.turn === p.i ? Math.max(p.cd, row[4]) : row[4];
         if (p.sel.length === 2) p.res = sim.t + row[7];
       });
     },
     botAction(pid, rng) {
       const p = P[pid];
       p.skill ??= rng.range(0.45, 0.9);
-      p.wait ??= rng.range(0.5, 1.2);
-      if (!p.mem || p.memB !== sim.bi) { p.mem = new Map(); p.memB = sim.bi; }
-      // Recordar lo que está a la vista
-      cards.forEach((c, i) => { if (c.st === CARD.UP && !p.mem.has(i) && rng.chance(p.skill * 0.08)) p.mem.set(i, c.sym); });
-      for (const i of p.mem.keys()) if (cards[i].st === CARD.TAKEN) p.mem.delete(i);
-      if (p.sel.length >= 2 || p.cd > 0 || sim.clearAt) return null;
+      p.wait ??= rng.range(0.7, 1.3);
+      p.vis ??= new Set();
+      p.mem ??= new Map();
+      // Memorizar (o no) cada carta en el momento en que se destapa
+      cards.forEach((c, i) => {
+        if (c.st === CARD.UP) {
+          if (!p.vis.has(i)) { p.vis.add(i); if (c.by === p.i || rng.chance(0.25 + p.skill * 0.65)) p.mem.set(i, c.sym); }
+        } else p.vis.delete(i);
+        if (c.st === CARD.TAKEN) p.mem.delete(i);
+      });
+      // Y de vez en cuando se olvida de algo
+      if (p.mem.size && rng.chance((1 - p.skill) * 0.004)) p.mem.delete(rng.pick([...p.mem.keys()]));
+      if (sim.turn !== p.i || p.sel.length >= 2 || sim.clearAt) { p.wait = rng.range(0.7, 1.4); return null; }
       p.wait -= 1 / 60;
       if (p.wait > 0) return null;
-      p.wait = rng.range(0.45, 1.1) / (0.6 + p.skill * 0.5);
+      p.wait = rng.range(0.6, 1.3) / (0.6 + p.skill * 0.5);
       const down = cards.map((c, i) => (c.st === CARD.DOWN ? i : -1)).filter((i) => i >= 0);
       if (!down.length) return null;
       let pick = -1;
       if (p.sel.length === 1) {
         const sym = cards[p.sel[0]].sym;
-        p.mem.set(p.sel[0], sym);
         for (const [i, s] of p.mem) if (s === sym && i !== p.sel[0] && cards[i].st === CARD.DOWN) pick = i;
       } else {
         // ¿Conozco una pareja entera?
@@ -152,7 +171,7 @@ export function createSim(seed, pids) {
         }
       }
       if (pick < 0) {
-        const unknown = down.filter((i) => !p.mem.has(i));
+        const unknown = down.filter((i) => !p.mem.has(i) && !p.sel.includes(i));
         pick = rng.pick(unknown.length ? unknown : down);
       }
       return { k: 'flip', b: sim.bi, c: pick };
@@ -168,9 +187,22 @@ export function createSim(seed, pids) {
     hud(pid) {
       const p = P[pid];
       const left = cards.filter((c) => c.st !== CARD.TAKEN).length / 2;
-      return `Tablero ${sim.bi + 1}/${BOARDS.length} · quedan ${left} parejas` + (p ? ` · ${p.score} puntos` : '');
+      return `Quedan ${left} parejas` + (p ? ` · ${p.score} puntos` : '');
     },
   };
+  function nextTurn() {
+    const at = order.indexOf(sim.turn);
+    for (let k = 1; k <= order.length; k++) {
+      const i = order[(at + k) % order.length];
+      if (list[i].active) {
+        sim.turn = i;
+        sim.turnEnd = r3(sim.t + TURN_TIME);
+        sim.fx.push({ k: 'turn', pid: pids[i] });
+        return;
+      }
+    }
+    sim.done = true; // no queda nadie
+  }
   function resolve(p) {
     const [ia, ib] = p.sel;
     const a = cards[ia], b = cards[ib];
@@ -181,19 +213,14 @@ export function createSim(seed, pids) {
       const pts = pairPoints(a.sym);
       p.score += pts; p.pairs++;
       sim.fx.push({ k: 'match', pid: p.pid, pts, c: [ia, ib] });
+      if (!sim.remote) sim.turnEnd = r3(sim.t + TURN_TIME); // acierto: vuelve a jugar
     } else {
       a.st = b.st = CARD.DOWN; a.by = b.by = -1;
       p.misses++;
       sim.fx.push({ k: 'miss', pid: p.pid, c: [ia, ib] });
+      if (sim.remote) p.cd = 1; // el invitado espera a que el anfitrión pase el turno
+      else nextTurn();
     }
-  }
-  function newBoard(bi) {
-    sim.bi = bi;
-    board = parejasBoard(seed, bi);
-    cards = board.syms.map((sym) => ({ sym, st: CARD.DOWN, by: -1 }));
-    sim.clearAt = 0;
-    for (const p of list) { p.sel = []; p.cd = 0; p.pend = []; }
-    sim.fx.push({ k: 'board', bi });
   }
   return sim;
 }
@@ -203,7 +230,7 @@ export default {
   name: 'Parejas',
   icon: '🃏',
   kind: 'Memoria',
-  desc: 'Todos juegan a la vez sobre el mismo tablero: levanta dos cartas; si son pareja te la llevas. Fíjate también en lo que levantan los demás. Las estrellas doradas valen 3.',
+  desc: 'Por turnos: en tu turno levanta dos cartas. Si son pareja te la llevas y vuelves a jugar; si no, se tapan y le toca al siguiente. ¡Fíjate en lo que levantan los demás! Tienes 10 s por jugada y las estrellas doradas valen 3.',
   controls: { move: false, a: 'Levantar', tap: 'Toca una carta', keys: 'Flechas/WASD para mover el cursor, ESPACIO para levantar (o haz clic)' },
   duration: PA_DURATION,
   resultLabel: (e) => `${e.score} ${e.score === 1 ? 'punto' : 'puntos'}`,

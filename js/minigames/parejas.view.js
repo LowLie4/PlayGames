@@ -1,7 +1,7 @@
-// Vista de Parejas: mesa con cartas que se voltean; cada uno ve su cursor y las cartas levantadas
-// llevan el color de quien las levantó.
+// Vista de Parejas: mesa con cartas que se voltean, por turnos. Quien juega tiene un aro a sus pies
+// y un aviso abajo con el tiempo que le queda; las cartas levantadas llevan su color.
 import { THREE, mat, makeAvatars, animateAnimal, makeLabel } from '../render.js';
-import { CARD, GOLD } from './parejas.js';
+import { CARD, GOLD, TURN_TIME } from './parejas.js';
 
 const SYM_COLORS = ['#ff5a5f', '#00a6ed', '#3ec300', '#ff8c42', '#f15bb5', '#9b5de5', '#24203f', '#00b4a6', '#e09f3e', '#7cb518', '#ffb400', '#4361ee'];
 
@@ -119,6 +119,17 @@ export function createView(ctx) {
   cursor.scale.set(CW * 0.72, CH * 0.72, 1);
   W.add(cursor);
 
+  // Aro en el suelo bajo quien tiene el turno y aviso con su nombre y el tiempo de la jugada
+  const marker = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.9, 32), new THREE.MeshBasicMaterial({ color: '#ffd23f', side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+  marker.rotation.x = -Math.PI / 2;
+  W.add(marker);
+  const bar = document.createElement('div');
+  bar.className = 'parejas-turno';
+  bar.innerHTML = '<span class="pt-nombre"></span><span class="pt-tiempo"><i></i></span>';
+  ctx.ui.layer.appendChild(bar);
+  const barName = bar.querySelector('.pt-nombre'), barFill = bar.querySelector('i');
+  let barKey = '';
+
   let views = [], builtFor = -1, cur = 0, sp = { x: 1.55, z: 1.9 };
   const cellPos = (i) => {
     const { cols, rows } = sim.board;
@@ -172,6 +183,7 @@ export function createView(ctx) {
   function flipCard(i) {
     const me = sim.P[selfPid];
     if (!me || !me.active || me.cd > 0 || me.sel.length >= 2 || sim.clearAt) return;
+    if (sim.turnPid !== selfPid) { ctx.sfx('bump'); return; }
     if (sim.cards[i]?.st !== CARD.DOWN) { ctx.sfx('bump'); return; }
     ctx.sendAction({ k: 'flip', b: sim.bi, c: i });
   }
@@ -191,7 +203,8 @@ export function createView(ctx) {
       if (inp.left || inp.right || inp.up || inp.down) ctx.sfx('click');
       if (inp.aPress) flipCard(cur);
     }
-    cursor.visible = !!me && playing && !sim.clearAt;
+    const myTurn = sim.turnPid === selfPid;
+    cursor.visible = !!me && playing && !sim.clearAt && myTurn;
     if (cursor.visible) {
       cursor.position.copy(cellPos(cur)).setY(0.04);
       const k = 1 + Math.sin(time * 6) * 0.04;
@@ -232,8 +245,30 @@ export function createView(ctx) {
     for (const pid of sim.pids) {
       const p = sim.P[pid];
       avatars[pid].visible = p.active;
-      animateAnimal(avatars[pid], time, { happy: false, sad: p.cd > 0 });
+      animateAnimal(avatars[pid], time, { happy: pid === sim.turnPid && !sim.clearAt, sad: p.cd > 0 });
       setTag(pid, `🃏 ${p.score}`);
+    }
+    // Turno: flecha sobre el avatar y aviso con el tiempo que queda
+    const tp = sim.turnPid;
+    marker.visible = tp !== undefined && !sim.clearAt && !!avatars[tp];
+    if (marker.visible) {
+      marker.position.copy(avatars[tp].position).setY(0.03);
+      marker.scale.setScalar(1 + Math.sin(time * 6) * 0.08);
+      marker.material.color.set(players[tp]?.color ?? '#ffd23f');
+    }
+    bar.hidden = !playing || !marker.visible;
+    if (!bar.hidden) {
+      const key = `${tp}`;
+      if (key !== barKey) {
+        barKey = key;
+        barName.textContent = tp === selfPid ? '🎯 ¡Tu turno! Levanta dos cartas' : `Turno de ${players[tp]?.name ?? '?'}`;
+        bar.classList.toggle('mio', tp === selfPid);
+        bar.style.setProperty('--c', players[tp]?.color ?? '#ffd23f');
+      }
+      const left = Math.max(0, sim.turnEnd - sim.t);
+      const resolving = (sim.P[tp]?.sel.length ?? 0) >= 2;
+      barFill.style.width = `${resolving ? 100 : (left / TURN_TIME) * 100}%`;
+      bar.classList.toggle('prisa', !resolving && left < 3);
     }
     for (const f of sim.fx) {
       if (f.k === 'flip') ctx.sfx(f.pid === selfPid ? 'swap' : 'tick');
@@ -244,7 +279,8 @@ export function createView(ctx) {
         if (a) gfx.burst(a.position.clone().setY(1.6), players[f.pid]?.color ?? '#fff', 10, 3, 0.5);
       }
       if (f.k === 'miss' && f.pid === selfPid) { ctx.sfx('bad'); ctx.rumble(100, 0.5); }
-      if (f.k === 'board' && f.bi > 0) { ctx.sfx('whoosh'); ctx.ui.big(`Tablero ${f.bi + 1}`, '#ffffff'); }
+      if (f.k === 'turn' && f.pid === selfPid && !sim.clearAt) { ctx.sfx('whoosh'); ctx.ui.big('¡Tu turno!', '#ffd23f'); }
+      if (f.k === 'timeout' && f.pid === selfPid) { ctx.sfx('bad'); ctx.ui.big('¡Se acabó el tiempo!', '#ff5a5f'); }
       if (f.k === 'clear') ctx.sfx('points');
     }
     sim.fx.length = 0;
@@ -261,5 +297,5 @@ export function createView(ctx) {
     }
   }
 
-  return { update, onTap, dispose() {} };
+  return { update, onTap, dispose() { bar.remove(); } };
 }
