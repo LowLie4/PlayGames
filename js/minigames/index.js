@@ -22,6 +22,15 @@ import linterna from './linterna.js';
 import caracoles from './caracoles.js';
 import parejas from './parejas.js';
 import aterrizaje from './aterrizaje.js';
+import comba from './comba.js';
+import carretillas from './carretillas.js';
+import pendulos from './pendulos.js';
+import quienfalta from './quienfalta.js';
+import sombras from './sombras.js';
+import reloj from './reloj.js';
+import tarta from './tarta.js';
+import subasta from './subasta.js';
+import torre from './torre.js';
 
 export const MINIGAMES = [
   trileros, // 0
@@ -46,6 +55,15 @@ export const MINIGAMES = [
   caracoles, // 19
   parejas, // 20
   aterrizaje, // 21
+  comba, // 22
+  carretillas, // 23
+  pendulos, // 24
+  quienfalta, // 25
+  sombras, // 26
+  reloj, // 27
+  tarta, // 28
+  subasta, // 29
+  torre, // 30
 ];
 
 export const TIEBREAK_GAME = 'reflejos';

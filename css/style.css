@@ -281,3 +281,14 @@ input[type=range] { padding: 0; }
 .parejas-turno .pt-tiempo { display: block; height: 7px; margin-top: 6px; border-radius: 4px; background: #ffffff33; overflow: hidden; }
 .parejas-turno .pt-tiempo i { display: block; height: 100%; width: 100%; background: var(--c, #ffd23f); transition: width 0.1s linear; }
 .parejas-turno.prisa .pt-tiempo i { background: #ff5a5f; }
+
+/* Subasta relámpago: panel del lote */
+.subasta-panel { position: absolute; left: 12px; top: 68px; background: #24203fd9; color: #fff; border-radius: 14px; padding: 10px 12px 12px; font-weight: 800; font-size: 15px; pointer-events: none; z-index: 5; border: 3px solid var(--c, #ffd23f); width: min(230px, 26vw); box-sizing: border-box; line-height: 1.3; }
+.subasta-panel .sp-lote { font-size: 16px; color: #ffd23f; }
+.subasta-panel .sp-premios { margin-top: 4px; font-size: 13px; opacity: 0.95; }
+.subasta-panel .sp-premios b { display: inline-block; background: #3ec30033; color: #b6f5a0; border-radius: 6px; padding: 0 4px; margin: 1px; }
+.subasta-panel .sp-premios b.neg { background: #ff5a5f33; color: #ffb3b5; }
+.subasta-panel .sp-puja { margin-top: 6px; font-size: 16px; }
+.subasta-panel .sp-tiempo { height: 8px; margin-top: 6px; border-radius: 4px; background: #ffffff33; overflow: hidden; }
+.subasta-panel .sp-tiempo i { display: block; height: 100%; width: 0; background: var(--c, #ffd23f); transition: width 0.1s linear; }
+.subasta-panel.prisa .sp-tiempo i { background: #ff5a5f; }

@@ -1,8 +1,24 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.7.2';
+export const VERSION = '0.8.0';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.8.0',
+    fecha: '2026-12-08',
+    cambios: [
+      'Nueve minijuegos nuevos (ya son 31): Comba gigante, Carrera de carretillas, Esquiva el péndulo, ¿Quién falta?, Sombras, Para el reloj, Cortar la tarta, Subasta relámpago y Torre de cajas.',
+      'Comba gigante: salta la cuerda cuando pasa por el suelo; acelera, hace pausas trampa y cambia de sentido. Tres vidas.',
+      'Carrera de carretillas: por parejas, uno dirige y el otro empuja alternando A y B entre conos y barro.',
+      'Esquiva el péndulo: cruza un pasillo de hachas que se balancean; pasar por los pelos desempata.',
+      '¿Quién falta?: memoriza la fila de animalitos con sombrero y, tras el apagón, di quién falta o quién ha cambiado.',
+      'Sombras: adivina cuál de las cuatro figuras que giran proyecta la sombra.',
+      'Para el reloj: para el cronómetro en el número objetivo; al final se apaga a mitad y hay que contar de cabeza.',
+      'Cortar la tarta: corta trozos iguales con un cuchillo que va y viene cada vez más rápido.',
+      'Subasta relámpago: puja +1 o +3 por cajas de premio desconocido (algunas restan); las monedas que sobran puntúan.',
+      'Torre de cajas: por turnos, apila cajas en la misma torre con una grúa; si queda descompensada, se derrumba.',
+    ],
+  },
   {
     version: '0.7.2',
     fecha: '2026-12-08',

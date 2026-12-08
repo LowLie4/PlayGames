@@ -10,7 +10,7 @@ import { MINIGAMES } from '../js/minigames/index.js';
 const run = (sim, secs, inputs = {}) => { for (let i = 0; i < secs / TICK && !sim.done; i++) { sim.step(TICK, inputs); sim.fx.length = 0; } };
 
 test('el registro añade caracoles, parejas y aterrizaje al final', () => {
-  assert.deepEqual(MINIGAMES.slice(19).map((m) => m.id), ['caracoles', 'parejas', 'aterrizaje']);
+  assert.deepEqual(MINIGAMES.slice(19, 22).map((m) => m.id), ['caracoles', 'parejas', 'aterrizaje']);
 });
 
 // ---------- Caracoles ----------

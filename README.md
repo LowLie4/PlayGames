@@ -69,11 +69,20 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 19 | 🐌 Carrera de caracoles | Machacar botones | Alterna A y B; repetir botón resbala. Las rachas empujan más; cuesta a mitad. Por orden de llegada. |
 | 20 | 🃏 Parejas | Memoria | Por turnos: levanta dos cartas; si son pareja te la llevas y repites, si no pasa el turno (10 s por jugada). Tablero de 20 cartas (24 con 4 o más jugadores); la dorada vale 3. |
 | 21 | 🚀 Aterrizaje | Habilidad | Motor (A) y empuje lateral con combustible limitado. Suave, centrado y rápido = más puntos. Viento en rondas 2 y 3. |
+| 22 | 🪢 Comba gigante | Ritmo | Dos animales dan a la cuerda: salta (A) cuando pasa por el suelo. Cada vez más rápida, con pausas trampa y cambios de sentido. Tres vidas; gana quien más salta. |
+| 23 | 🛒 Carrera de carretillas | Equipo | Por parejas: uno dirige (←/→) y el otro empuja alternando A y B. Conos que te paran y barro que frena. Si sois impares, uno va solo. |
+| 24 | 🪓 Esquiva el péndulo | Esquivar | Cruza un pasillo con 9 hachas que se balancean cada vez más rápido. Un golpe te echa atrás; pasar «por los pelos» desempata. |
+| 25 | 🎩 ¿Quién falta? | Memoria | Mira la fila de animalitos con sombrero; tras el apagón, di quién falta o quién ha cambiado. Acertar primero da más; fallar te deja sin ronda. |
+| 26 | 👤 Sombras | Observación | ¿Cuál de las cuatro figuras que giran proyecta la sombra de la pantalla? Cada ronda se parecen más y la sombra sale más girada. |
+| 27 | ⏱️ Para el reloj | Precisión | Para el cronómetro (A) en el número objetivo. En las últimas rondas el reloj se apaga a mitad: cuenta de cabeza. Clavarlo da extra. |
+| 28 | 🍰 Cortar la tarta | Precisión | Un cuchillo va y viene: corta en 2, 3, 4, 5 trozos iguales (y 3 a toda prisa). Hasta 100 puntos de precisión por ronda. |
+| 29 | 🔨 Subasta relámpago | Estrategia | 6 cajas a subasta con 12 monedas: A +1, B +3; cada puja reinicia la cuenta atrás. Se ve el tipo de caja pero no el premio (¡algunos restan!). Las monedas que sobran puntúan. |
+| 30 | 🏗️ Torre de cajas | Precisión | Por turnos, todos en la misma torre: suelta tu caja desde la grúa. Si el peso de arriba se sale de la caja de abajo, se derrumba. +1, clavada +2; tirar tu caja −1, derribar la torre −3. |
 
 El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y
 señales salen de la semilla compartida.
 
-Ideas en cartera: rey de la colina, carrera de relevos, construir torres.
+Ideas en cartera: rey de la colina, carrera de relevos.
 
 Si dos jugadores eligen el mismo color, el anfitrión le asigna otro libre al que llega después (en Pintura
 el color es tu territorio).
@@ -139,6 +148,11 @@ vendor/               three, trystero y fuentes, con sus licencias
    `ctx.ui.layer` es la capa DOM del juego por si necesitas controles propios (p. ej. el selector de número
    de Cuenta ovejas); quítalos en `dispose`. `music: false` en la definición apaga la música de fondo.
 3. Añádelo **al final** de `MINIGAMES` en `js/minigames/index.js`. Los tests genéricos lo prueban solos.
+
+Piezas reutilizables: `js/minigames/quiz.js` monta un juego de preguntas con opciones (acertar primero da más
+puntos y fallar bloquea la ronda; lo usan ¿Quién falta? y Sombras). En los juegos de «pulsa en el momento
+justo» (Comba, Para el reloj, Cortar la tarta, Torre) la acción lleva el instante que vio quien pulsó y el
+anfitrión lo acepta solo dentro de un margen hacia atrás, para que la latencia no castigue a los invitados.
 
 ## Desarrollo
 
