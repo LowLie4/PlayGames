@@ -87,12 +87,33 @@ $('btn-unirse').onclick = () => {
 $('codigo-sala').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-unirse').click(); });
 $('codigo-sala').addEventListener('input', (e) => { e.target.value = normalizeCode(e.target.value); });
 $('btn-rapida').onclick = () => enterRoom({ mode: 'solo', host: true, bots: 3 });
-const last = load(KEYS.ULTIMA_SALA, null);
-if (last?.code && Date.now() - last.t < 30 * 60 * 1000) {
-  $('btn-volver-sala').hidden = false;
+/** Botón «Volver a la sala» si hay una sala reciente (al recargar, o tras ser expulsado). */
+function updateRejoin() {
+  const last = load(KEYS.ULTIMA_SALA, null);
+  const ok = !!last?.code && Date.now() - last.t < 30 * 60 * 1000;
+  $('btn-volver-sala').hidden = !ok;
+  if (!ok) return;
   $('btn-volver-sala').textContent = `↩ Volver a la sala ${last.code}`;
   $('btn-volver-sala').onclick = () => enterRoom({ mode: last.mode || NET_MODE, code: last.code, host: false });
 }
+updateRejoin();
+game.onRejoinable = updateRejoin;
+
+// Expulsar (solo el anfitrión, en el vestíbulo): primer toque pide confirmación, el segundo expulsa
+$('sala-jugadores').addEventListener('click', (e) => {
+  const b = e.target.closest('.btn-expulsar');
+  if (!b) return;
+  const key = b.dataset.key;
+  if (ui._kickArm?.key === key && performance.now() < ui._kickArm.until) {
+    ui._kickArm = null;
+    game.kickPlayer(key);
+    return;
+  }
+  const arm = { key, until: performance.now() + 3000 };
+  ui._kickArm = arm;
+  game.refreshLobby();
+  setTimeout(() => { if (ui._kickArm === arm) { ui._kickArm = null; game.refreshLobby(); } }, 3100);
+});
 
 // ---------- Práctica ----------
 let pracBots = 2;

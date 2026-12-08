@@ -1,8 +1,16 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.7.1';
+export const VERSION = '0.7.2';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.7.2',
+    fecha: '2026-12-08',
+    cambios: [
+      'El anfitrión puede expulsar jugadores (y bots) en la sala: ✖ en su tarjeta y un segundo toque para confirmar.',
+      'Quien es expulsado vuelve al inicio con un aviso y el botón «Volver a la sala» para entrar de nuevo cuando quiera.',
+    ],
+  },
   {
     version: '0.7.1',
     fecha: '2026-12-08',

@@ -26,6 +26,11 @@ juego el botón **❔** (arriba a la izquierda) abre otra vez las instrucciones.
 Funciona en el vestíbulo y durante la partida; con el chat cerrado los mensajes salen como burbujas un momento.
 Mientras escribes, las teclas no mueven a tu personaje.
 
+**Expulsar**: en el vestíbulo, el anfitrión ve una ✖ en la tarjeta de cada jugador (y de cada bot). El primer
+toque pide confirmación («¿Expulsar?») y el segundo lo saca de la sala. Quien es expulsado vuelve a la pantalla de
+inicio con un aviso y el botón «Volver a la sala»: puede entrar otra vez cuando quiera (no es un veto). Durante
+una partida no se puede expulsar.
+
 **Parkour**: cuando llegas a la meta puedes **mirar a los demás corredores**; ◀ ▶ (o tocar la pantalla)
 cambia a quién sigues.
 
@@ -85,7 +90,8 @@ el color es tu territorio).
 
 - **Anfitrión autoritativo**: el anfitrión simula, decide resultados y manda instantáneas a 20 Hz; los invitados
   mandan su input (30 Hz, con contadores de pulsaciones para no perder ninguna) y predicen localmente su personaje.
-- Eventos en `NET_EVENTS` (`js/net.js`): lista indexada que **solo crece al final**. El índice es el nombre de la
+- Eventos en `NET_EVENTS` (`js/net.js`): lista indexada que **solo crece al final**. `expulsar` lleva `{motivo}`:
+  `llena` (sala completa) o `expulsado` (lo ha sacado el anfitrión). El índice es el nombre de la
   acción en el cable (`e0`, `e1`…). `listo` = «¡Entendido!» en la presentación; `chat` = mensaje de texto (el
   nombre de quien lo envía lo pone quien lo recibe, según la sala).
 - Instantáneas = `[cabecera[], jugadores[][], extra]`, arrays con índices fijos que **solo crecen al final**.

@@ -46,6 +46,7 @@ export class Game {
     this.remote = {};
     this.hostPeer = null;
     this.peerKeys = {};
+    this.kicked = {}; // peerId → cuándo se le expulsó (para ignorar saludos rezagados)
     this.tickN = 0;
     this.latch = { a: false, b: false };
     this.ready = new Set(); // jugadores que ya han leído la presentación
@@ -117,6 +118,7 @@ export class Game {
     this.reset();
     if (!silent) {
       save(KEYS.ULTIMA_SALA, null);
+      this.onRejoinable?.();
       ui.show(wasPractice ? 'practica' : 'inicio');
       this.showcase.menu();
     }
@@ -146,6 +148,21 @@ export class Game {
     this.refreshLobby();
   }
 
+  /** El anfitrión saca a alguien de la sala (solo en el vestíbulo). Puede volver a unirse cuando quiera. */
+  kickPlayer(key) {
+    if (!this.isHost || this.match || this.phase !== PHASE.LOBBY) return;
+    const p = this.lobby.players.find((x) => x.key === key);
+    if (!p || p.key === this.key) return;
+    if (!p.bot && p.peerId) {
+      this.net?.send('expulsar', { motivo: 'expulsado' }, p.peerId);
+      this.kicked[p.peerId] = performance.now();
+    }
+    this.lobby.players = this.lobby.players.filter((x) => x !== p);
+    ui.toast(`Has expulsado a ${p.name}`);
+    sfx('leave');
+    this.refreshLobby();
+  }
+
   removeBot() {
     if (!this.isHost || this.match) return;
     const i = this.lobby.players.map((p) => p.bot).lastIndexOf(true);
@@ -162,7 +179,7 @@ export class Game {
   refreshLobby() {
     if (this.isHost && this.net) this.net.send('sala', this.lobby);
     if (this.phase === PHASE.LOBBY && !this.practice) {
-      ui.renderLobby(this.lobby, { isHost: this.isHost, selfKey: this.key, status: this.netStatus() });
+      ui.renderLobby(this.lobby, { isHost: this.isHost, selfKey: this.key, status: this.netStatus(), canKick: this.isHost && !this.match && this.mode !== 'solo' });
       this.showcase.lobby(this.lobby.players);
     }
   }
@@ -210,8 +227,12 @@ export class Game {
     });
     net.on('expulsar', (d, peerId) => {
       if (peerId !== this.hostPeer && this.hostPeer) return;
-      ui.toast(d?.motivo === 'llena' ? 'La sala está llena (máx. 8).' : 'Has salido de la sala.', 4000);
+      const { code, mode } = { code: this.lobby.code, mode: this.mode };
+      if (d?.motivo === 'expulsado') ui.toast(`El anfitrión te ha sacado de la sala. Puedes volver a unirte con el código ${code}.`, 6000);
+      else ui.toast(d?.motivo === 'llena' ? 'La sala está llena (máx. 8).' : 'Has salido de la sala.', 4000);
       this.leaveRoom();
+      // Se puede volver a entrar: dejamos a mano el botón «Volver a la sala»
+      if (d?.motivo === 'expulsado' && code) { save(KEYS.ULTIMA_SALA, { code, t: Date.now(), mode }); this.onRejoinable?.(); }
     });
     net.on('ping', (d, peerId) => net.send('pong', d, peerId));
     net.on('pong', (d, peerId) => {
@@ -236,6 +257,9 @@ export class Game {
   }
 
   hostOnHello(d, peerId) {
+    // Un saludo rezagado justo después de expulsar a alguien no lo vuelve a meter
+    if (this.kicked[peerId] && performance.now() - this.kicked[peerId] < 2500) return;
+    delete this.kicked[peerId];
     const perfil = d.perfil || {};
     let p = this.lobby.players.find((x) => x.key === d.key);
     if (p) {

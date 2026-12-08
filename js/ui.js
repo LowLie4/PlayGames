@@ -53,14 +53,17 @@ export const ui = {
   },
 
   // ---------- Sala ----------
-  renderLobby(lobby, { isHost, selfKey, status }) {
+  renderLobby(lobby, { isHost, selfKey, status, canKick = false }) {
     $('sala-codigo').textContent = lobby.code || '-----';
     const ul = $('sala-jugadores');
+    // Expulsar pide confirmación: el primer toque «arma» el botón unos segundos
+    const armed = this._kickArm && performance.now() < this._kickArm.until ? this._kickArm.key : null;
     ul.innerHTML = lobby.players.map((p) => `
       <li class="${p.key === selfKey ? 'yo' : ''} ${p.connected ? '' : 'caido'}">
         <span class="punto" style="background:${esc(p.color)}"></span>
         <span>${esc(p.name)}</span>
         ${p.key === lobby.hostKey ? '<span class="etq">👑</span>' : p.bot ? '<span class="etq" style="background:#9b5de5">BOT</span>' : !p.connected ? '<span class="etq" style="background:#999">caído</span>' : p.ping ? `<span class="etq" style="background:#2ec4b6">${p.ping} ms</span>` : ''}
+        ${canKick && p.key !== selfKey ? `<button class="btn-expulsar${armed === p.key ? ' armado' : ''}" data-key="${esc(p.key)}" title="Expulsar de la sala" aria-label="Expulsar a ${esc(p.name)}">${armed === p.key ? '¿Expulsar?' : '✖'}</button>` : ''}
       </li>`).join('');
     $('sala-anfitrion').hidden = !isHost;
     $('sala-espera').hidden = isHost;
