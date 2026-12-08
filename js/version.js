@@ -1,8 +1,16 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.8.0';
+export const VERSION = '0.8.1';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.8.1',
+    fecha: '2026-12-08',
+    cambios: [
+      'Arreglado: a veces no se podía pulsar en el menú de la sala. El texto grande invisible que queda tras un «¡PERFECTO!» o similar tapaba una franja de la pantalla.',
+      'Arreglado: los paneles e indicaciones de los minijuegos (y la zona de los botones táctiles) ya no se comen los toques sobre la escena.',
+    ],
+  },
   {
     version: '0.8.0',
     fecha: '2026-12-08',
