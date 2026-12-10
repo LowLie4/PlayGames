@@ -3,7 +3,7 @@
 // instantáneas; los invitados envían su input y predicen localmente su personaje.
 import { joinP2P, joinLocal, joinSolo, makeRoomCode } from './net.js';
 import { MINIGAMES, byId, poolIds, TIEBREAK_GAME } from './minigames/index.js';
-import { createMatch, addPlayer, currentGameId, roundSeed, recordResults, advance, finalRanking, PHASE, PHASE_TIME, DEFAULT_ROUNDS, ROUND_OPTIONS } from './match.js';
+import { createMatch, addPlayer, currentGameId, roundSeed, recordResults, advance, finalRanking, voteCandidates, resolveVote, applyVote, PHASE, PHASE_TIME, VOTE_SHOW, DEFAULT_ROUNDS, ROUND_OPTIONS } from './match.js';
 import { standings, withPoints } from './points.js';
 import { TICK } from './minigames/common.js';
 import { makeRng, freshSeed } from './rng.js';
@@ -13,7 +13,11 @@ import { sfx, playMusic, stopMusic } from './audio.js';
 import { track } from './analytics.js';
 import { VERSION } from './version.js';
 import { KEYS, save } from './storage.js';
-import { recordGame, recordMatch } from './stats.js';
+import { recordGame, recordMatch, recordAwards } from './stats.js';
+import { computeAwards } from './awards.js';
+import { sanitizeLook, randomLook } from './cosmetics.js';
+import { CHOOSE, cleanPool, matchPreset, fromSaved, presetPool } from './selection.js';
+import { load } from './storage.js';
 
 export const MAX_PLAYERS = 8;
 const INTRO_MIN = 4; // segundos de presentación antes de poder decir «¡Entendido!» (para no saltarla sin querer)
@@ -38,7 +42,7 @@ export class Game {
     this.mode = null; // 'online' | 'local' | 'solo'
     this.role = null; // 'host' | 'guest'
     this.practice = null; // {gameId} en modo práctica
-    this.lobby = { code: '', hostKey: '', rounds: DEFAULT_ROUNDS, players: [], v: VERSION };
+    this.lobby = { code: '', hostKey: '', rounds: DEFAULT_ROUNDS, players: [], v: VERSION, pool: cleanPool(null), preset: 'todos', elegir: CHOOSE.RULETA };
     this.match = null;
     this.phase = PHASE.LOBBY;
     this.phaseEnd = 0;
@@ -50,6 +54,9 @@ export class Game {
     this.tickN = 0;
     this.latch = { a: false, b: false };
     this.ready = new Set(); // jugadores que ya han leído la presentación
+    this.vote = null; // votación del minijuego en curso {r, c: candidatos, v: {slot: índice}, w: ganador}
+    this.voteBots = {}; // anfitrión: cuándo vota cada bot
+    this.voteCursor = 0; // candidato resaltado con el teclado/mando
     this.inp = { mx: 0, my: 0, a: false, b: false, aPress: false, bPress: false, aCount: 0, bCount: 0 };
     this.lastScored = null;
     this.prevTotals = null;
@@ -94,6 +101,7 @@ export class Game {
     if (this.isHost) {
       const me = this.addPlayer({ key: this.key, ...(await this.getProfile()), peerId: this.net.selfId });
       this.lobby.hostKey = me.key;
+      Object.assign(this.lobby, fromSaved(load(KEYS.SELECCION, null)));
       for (let i = 0; i < bots; i++) this.addBot();
       this.pingTimer = setInterval(() => this.pingAll(), 2000);
       if (mode !== 'solo') track('sala_creada', { modo: mode });
@@ -131,9 +139,9 @@ export class Game {
     return BOT_COLORS.find((c) => !used.has(c)) || color || BOT_COLORS[0];
   }
 
-  addPlayer({ key, name, color, animal, bot = false, peerId = null }) {
+  addPlayer({ key, name, color, animal, look = null, bot = false, peerId = null }) {
     color = this.freeColor(color, key);
-    const p = { slot: this.slotCounter++, key, name, color, animal, bot, peerId, connected: true, order: this.orderCounter++ };
+    const p = { slot: this.slotCounter++, key, name, color, animal, look: sanitizeLook(look), bot, peerId, connected: true, order: this.orderCounter++ };
     this.lobby.players.push(p);
     if (this.match) addPlayer(this.match, p.slot);
     return p;
@@ -144,7 +152,7 @@ export class Game {
     const n = this.lobby.players.filter((p) => p.bot).length;
     const used = new Set(this.lobby.players.map((p) => p.name));
     const name = BOT_NAMES.find((b) => !used.has(b)) || 'Bot ' + (n + 1);
-    this.addPlayer({ key: 'bot-' + Math.random().toString(36).slice(2, 8), name, color: BOT_COLORS[(n + 3) % 8], animal: BOT_ANIMALS[n % 8], bot: true });
+    this.addPlayer({ key: 'bot-' + Math.random().toString(36).slice(2, 8), name, color: BOT_COLORS[(n + 3) % 8], animal: BOT_ANIMALS[n % 8], look: randomLook(this.botRng), bot: true });
     this.refreshLobby();
   }
 
@@ -174,6 +182,28 @@ export class Game {
     if (!this.isHost || !ROUND_OPTIONS.includes(n)) return;
     this.lobby.rounds = n;
     this.refreshLobby();
+  }
+
+  /** Minijuegos que entran en la partida (lista rápida o a medida). */
+  setPool(ids, preset = null) {
+    if (!this.isHost || this.match) return;
+    this.lobby.pool = preset ? presetPool(preset) : cleanPool(ids);
+    this.lobby.preset = preset || matchPreset(this.lobby.pool);
+    this.saveSelection();
+    this.refreshLobby();
+  }
+
+  /** Ruleta (al azar) o votación antes de cada minijuego. */
+  setChoose(mode) {
+    if (!this.isHost || this.match || !Object.values(CHOOSE).includes(mode)) return;
+    this.lobby.elegir = mode;
+    this.saveSelection();
+    this.refreshLobby();
+  }
+
+  saveSelection() {
+    const { pool, preset, elegir } = this.lobby;
+    save(KEYS.SELECCION, { pool, preset, elegir });
   }
 
   refreshLobby() {
@@ -245,6 +275,11 @@ export class Game {
       if (p) this.hostReady(p.slot);
     });
     net.on('chat', (d, peerId) => this.chat?.receive(d, peerId));
+    net.on('voto', (d, peerId) => {
+      if (!this.isHost) return;
+      const p = this.lobby.players.find((x) => x.peerId === peerId && !x.bot);
+      if (p) this.hostVote(p.slot, d?.r, d?.c);
+    });
     net.on('reaccion', (d, peerId) => {
       const p = this.lobby.players.find((x) => x.peerId === peerId);
       if (typeof d?.e === 'string' && d.e.length <= 4) ui.floatEmoji(d.e, p?.color);
@@ -266,11 +301,11 @@ export class Game {
       // Reconexión: mismo hueco, misma puntuación
       p.peerId = peerId;
       p.connected = true;
-      Object.assign(p, { name: perfil.name || p.name, color: this.freeColor(perfil.color || p.color, p.key), animal: perfil.animal || p.animal });
+      Object.assign(p, { name: perfil.name || p.name, color: this.freeColor(perfil.color || p.color, p.key), animal: perfil.animal || p.animal, look: sanitizeLook(perfil.look || p.look) });
       ui.toast(`${p.name} ha vuelto`);
     } else {
       if (this.lobby.players.length >= MAX_PLAYERS) { this.net.send('expulsar', { motivo: 'llena' }, peerId); return; }
-      p = this.addPlayer({ key: d.key, name: String(perfil.name || 'Jugador').slice(0, 14), color: perfil.color, animal: perfil.animal, peerId });
+      p = this.addPlayer({ key: d.key, name: String(perfil.name || 'Jugador').slice(0, 14), color: perfil.color, animal: perfil.animal, look: perfil.look, peerId });
       ui.toast(`${p.name} se ha unido`);
     }
     sfx('join');
@@ -373,8 +408,10 @@ export class Game {
     if (!this.isHost || this.match) return;
     const players = this.lobby.players.filter((p) => p.connected);
     if (players.length < 2) return;
-    this.match = createMatch({ seed: freshSeed(), rounds: this.lobby.rounds, players: players.map((p) => p.slot), pool: poolIds(), tiebreakGame: TIEBREAK_GAME });
-    track('partida_inicio', { jugadores: players.length, humanos: players.filter((p) => !p.bot).length, rondas: this.lobby.rounds, modo: this.mode });
+    this.vote = null;
+    const pool = cleanPool(this.lobby.pool?.length ? this.lobby.pool : poolIds());
+    this.match = createMatch({ seed: freshSeed(), rounds: this.lobby.rounds, players: players.map((p) => p.slot), pool, tiebreakGame: TIEBREAK_GAME, vote: this.lobby.elegir === CHOOSE.VOTO });
+    track('partida_inicio', { jugadores: players.length, humanos: players.filter((p) => !p.bot).length, rondas: this.lobby.rounds, modo: this.mode, juegos: pool.length, eleccion: this.lobby.elegir });
     this.hostStartRound();
   }
 
@@ -391,7 +428,49 @@ export class Game {
       ? this.match.tiebreak.players.slice()
       : this.lobby.players.filter((p) => p.connected).map((p) => p.slot);
     this.roundPids = pids;
+    // Con votación, antes de cada minijuego (salvo desempate) se elige entre unos candidatos
+    if (this.match.vote && !this.match.tiebreak && !this.practice && this.vote?.r !== this.match.round) {
+      const c = voteCandidates(this.match);
+      if (c.length > 1) {
+        this.vote = { r: this.match.round, c, v: {}, w: null };
+        this.voteBots = {};
+        const now = performance.now();
+        for (const p of this.lobby.players) if (p.bot && p.connected) this.voteBots[p.slot] = now + (1.5 + this.botRng.next() * 4) * 1000;
+        return this.hostEnter(PHASE.VOTE);
+      }
+    }
     this.hostEnter(PHASE.INTRO);
+  }
+
+  /** Anfitrión: alguien vota (se puede cambiar de idea hasta que se cierra). */
+  hostVote(slot, r, c) {
+    const vt = this.vote;
+    if (this.phase !== PHASE.VOTE || !vt || vt.w || r !== vt.r || !Number.isInteger(c) || c < 0 || c >= vt.c.length) return;
+    if (!this.lobby.players.some((p) => p.slot === slot && p.connected)) return;
+    vt.v[slot] = c;
+    // Si ya han votado todas las personas, se cierra enseguida
+    const humans = this.lobby.players.filter((p) => p.connected && !p.bot);
+    if (humans.every((p) => p.slot in vt.v)) this.phaseEnd = Math.min(this.phaseEnd, performance.now() + 800);
+    this.showVote();
+    if (this.net) this.net.send('partida', this.matchMsg());
+  }
+
+  /** El jugador local vota por el candidato i. */
+  castVote(i) {
+    const vt = this.vote;
+    if (this.phase !== PHASE.VOTE || !vt || vt.w || this.selfSlot < 0 || !(i >= 0 && i < vt.c.length)) return;
+    this.voteCursor = i;
+    if (vt.v[this.selfSlot] === i) return;
+    sfx('click');
+    if (this.isHost) return this.hostVote(this.selfSlot, vt.r, i);
+    vt.v[this.selfSlot] = i; // predicción local
+    this.showVote();
+    this.net?.send('voto', { r: vt.r, c: i }, this.hostPeer);
+  }
+
+  showVote() {
+    if (this.phase !== PHASE.VOTE || !this.vote) return;
+    ui.voteUpdate(this.vote, this.players, { self: this.selfSlot, cursor: this.voteCursor });
   }
 
   matchMsg() {
@@ -404,6 +483,7 @@ export class Game {
       prev: this.prevTotals,
       pr: !!this.practice,
       rdy: [...this.ready],
+      vt: this.vote,
     };
   }
 
@@ -447,6 +527,20 @@ export class Game {
 
   hostPhaseTimeout() {
     switch (this.phase) {
+      case PHASE.VOTE: {
+        const vt = this.vote;
+        if (vt && !vt.w) {
+          // Se cierra la votación: se enseña el ganador un momento y luego su presentación
+          vt.w = resolveVote(this.match, vt.c, vt.v);
+          applyVote(this.match, vt.w);
+          this.phaseEnd = performance.now() + VOTE_SHOW * 1000;
+          this.showVote();
+          sfx('go');
+          if (this.net) this.net.send('partida', this.matchMsg());
+          return;
+        }
+        return this.hostEnter(PHASE.INTRO);
+      }
       case PHASE.INTRO: return this.hostEnter(PHASE.COUNTDOWN);
       case PHASE.COUNTDOWN: return this.hostEnter(PHASE.PLAY);
       case PHASE.PLAY: return this.hostFinishMinigame();
@@ -490,6 +584,14 @@ export class Game {
     this.roundPids = msg.pids;
     this.lastScored = msg.res;
     this.prevTotals = msg.prev;
+    if (msg.vt !== undefined) {
+      // Conservamos nuestro voto si el anfitrión aún no lo ha recibido
+      const mine = this.vote?.r === msg.vt?.r ? this.vote?.v?.[this.selfSlot] : undefined;
+      const hadWinner = !!this.vote?.w;
+      this.vote = msg.vt;
+      if (this.vote && mine !== undefined && !(this.selfSlot in this.vote.v) && !this.vote.w) this.vote.v[this.selfSlot] = mine;
+      if (this.vote?.w && !hadWinner && msg.ph === PHASE.VOTE && this.phase === PHASE.VOTE) sfx('go');
+    }
     if (Array.isArray(msg.rdy)) { const mine = this.ready.has(this.selfSlot); this.ready = new Set(msg.rdy); if (mine && msg.ph === PHASE.INTRO) this.ready.add(this.selfSlot); }
     const roundKey = this.match ? this.roundKey() : '';
     const inGame = [PHASE.INTRO, PHASE.COUNTDOWN, PHASE.PLAY].includes(msg.ph);
@@ -497,6 +599,7 @@ export class Game {
     else {
       this.phaseEnd = performance.now() + msg.left * 1000;
       if (msg.ph === PHASE.INTRO) { this.showReady(); ui.introTime(msg.left); }
+      if (msg.ph === PHASE.VOTE) this.showVote();
     }
   }
 
@@ -522,6 +625,19 @@ export class Game {
         ui.show('sala');
         this.refreshLobby();
         break;
+      case PHASE.VOTE:
+        this.endMinigame();
+        stopMusic();
+        ui.touch(null);
+        ui.show('juego');
+        ui.hud({ title: '', time: null, info: '', scores: this.scoreList() });
+        ui.prompt('');
+        ui.spectator(false);
+        this.voteCursor = this.vote?.v?.[this.selfSlot] ?? 0;
+        ui.vote((this.vote?.c || []).map(byId), { round: this.match.round, rounds: this.match.rounds, duration: left });
+        this.showVote();
+        this.showcase.lobby(this.lobby.players.filter((p) => p.connected));
+        break;
       case PHASE.INTRO: {
         ui.show('juego');
         ui.hud({ title: '', time: null, info: '', scores: this.practice ? [] : this.scoreList() });
@@ -529,7 +645,7 @@ export class Game {
         ui.spectator(false);
         const def = this.cur.def;
         if (prevPhase !== PHASE.INTRO || this.introKey !== this.roundKey()) { this.ready = new Set(); this.introAt = performance.now(); this.introKey = this.roundKey(); this.chat?.onGameStart(); }
-        ui.intro(def, MINIGAMES, { round: this.match.round, rounds: this.match.rounds, tiebreak: !!this.match.tiebreak, duration: left });
+        ui.intro(def, MINIGAMES, { round: this.match.round, rounds: this.match.rounds, tiebreak: !!this.match.tiebreak, duration: left, voted: this.vote?.r === this.match.round && !!this.vote?.w });
         this.showReady();
         stopMusic();
         break;
@@ -560,6 +676,7 @@ export class Game {
         const mine = res.find((e) => e.pid === this.selfSlot);
         if (mine) {
           recordGame(def.id, mine.rank, res.length);
+          this.onStatsChanged?.();
           if (mine.rank === 1) { sfx('fanfare'); this.gfx.confetti(80); } else sfx('good');
         }
         break;
@@ -578,12 +695,17 @@ export class Game {
         ui.show('juego');
         ui.hud({ title: '', time: null, info: '', scores: [] });
         const ranking = finalRanking(this.match);
-        ui.final(ranking, players, this.selfSlot);
+        const awards = computeAwards(this.match);
+        ui.final(ranking, players, this.selfSlot, awards);
         this.showcase.podium(ranking, players);
         sfx('fanfare');
         setTimeout(() => this.gfx.confetti(160), 400);
         const mine = ranking.find((e) => e.pid === this.selfSlot);
-        if (mine && prevPhase !== PHASE.FINAL) recordMatch(mine.rank, ranking.length);
+        if (mine && prevPhase !== PHASE.FINAL) {
+          recordMatch(mine.rank, ranking.length);
+          recordAwards(awards.filter((a) => a.pid === this.selfSlot).map((a) => a.id), ranking.length);
+          this.onStatsChanged?.();
+        }
         break;
       }
     }
@@ -643,12 +765,26 @@ export class Game {
       if (inp.bPress) this.latch.b = true;
     } else this.latch.a = this.latch.b = false;
     if (this.phase === PHASE.INTRO && (inp.aPress || inp.bPress)) this.markReady();
+    if (this.phase === PHASE.VOTE && this.vote && !this.vote.w) {
+      const n = this.vote.c.length;
+      const d = (inp.right || inp.down ? 1 : 0) - (inp.left || inp.up ? 1 : 0);
+      if (d) { this.voteCursor = (this.voteCursor + d + n) % n; sfx('click'); this.showVote(); }
+      if (inp.aPress) this.castVote(this.voteCursor);
+    }
   }
 
   /** Paso fijo de simulación (60 Hz). */
   tick(dt) {
     this.tickN++;
     const now = performance.now();
+    if (this.isHost && this.phase === PHASE.VOTE && this.vote && !this.vote.w) {
+      // Los bots votan al azar, cada uno a su ritmo
+      for (const [slot, at] of Object.entries(this.voteBots)) {
+        if (now < at) continue;
+        delete this.voteBots[slot];
+        this.hostVote(Number(slot), this.vote.r, Math.floor(this.botRng.next() * this.vote.c.length));
+      }
+    }
     if (this.isHost && this.phase !== PHASE.LOBBY && now >= this.phaseEnd && this.match) this.hostPhaseTimeout();
     const cur = this.cur;
     if (!cur || this.phase !== PHASE.PLAY) return;

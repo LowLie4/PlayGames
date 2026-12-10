@@ -1,6 +1,7 @@
 // Interfaz DOM: pantallas, cartel/ruleta de minijuego, cuenta atrás, HUD, resultados,
 // marcador animado, podio final, avisos y modales.
 import { sfx } from './audio.js';
+import { summary } from './selection.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,6 +69,12 @@ export const ui = {
     $('sala-anfitrion').hidden = !isHost;
     $('sala-espera').hidden = isHost;
     $('sala-rondas').querySelectorAll('.chip').forEach((c) => c.classList.toggle('sel', Number(c.dataset.n) === lobby.rounds));
+    // Selección de minijuegos (versiones antiguas del anfitrión no la mandan)
+    const sel = { pool: lobby.pool, preset: lobby.pool ? lobby.preset : 'todos', elegir: lobby.elegir };
+    $('sala-juegos-txt').textContent = summary(sel).split(' · ')[0];
+    $('sala-elegir').querySelectorAll('.chip').forEach((c) => c.classList.toggle('sel', c.dataset.e === (lobby.elegir || 'ruleta')));
+    $('sala-resumen').hidden = isHost;
+    $('sala-resumen').textContent = `${summary(sel)} · ${lobby.rounds} rondas`;
     const n = lobby.players.filter((p) => p.connected).length;
     $('btn-empezar').disabled = n < 2;
     $('btn-empezar').textContent = n < 2 ? 'Faltan jugadores (o añade bots)' : `▶ ¡Empezar! (${n})`;
@@ -75,7 +82,40 @@ export const ui = {
   },
 
   // ---------- Cartel + ruleta ----------
-  intro(def, all, { round, rounds, tiebreak, duration = 5 }) {
+  // ---------- Votación del siguiente minijuego ----------
+  vote(defs, { round, rounds, duration = 12 }) {
+    this.overlay('voto');
+    $('voto-ronda').textContent = `Minijuego ${round + 1} de ${rounds} · ¡Votad!`;
+    $('voto-opciones').innerHTML = defs.map((d, i) => `<button class="tarjeta voto-op" data-i="${i}" style="animation-delay:${i * 0.1}s">
+      <div class="ico">${esc(d.icon)}</div><div class="nom">${esc(d.name)}</div><div class="tipo">${esc(d.kind || '')}</div>
+      <div class="votos"></div></button>`).join('');
+    const bar = $('voto-barra');
+    bar.style.transition = 'none';
+    bar.style.width = '100%';
+    void bar.offsetWidth;
+    bar.style.transition = `width ${Math.max(0.2, duration)}s linear`;
+    bar.style.width = '0%';
+    sfx('roulette');
+  },
+
+  /** Puntitos de color de quién ha votado qué; al cerrarse, resalta el ganador. */
+  voteUpdate(vt, players, { self, cursor }) {
+    const ops = document.querySelectorAll('#voto-opciones .voto-op');
+    ops.forEach((el, i) => {
+      const who = Object.entries(vt.v).filter(([, c]) => c === i).map(([s]) => players[s]).filter(Boolean);
+      el.querySelector('.votos').innerHTML = who.map((p) => `<span class="punto" title="${esc(p.name)}" style="background:${esc(p.color)}"></span>`).join('');
+      el.classList.toggle('mio', vt.v[self] === i);
+      el.classList.toggle('cursor', !vt.w && cursor === i);
+      el.classList.toggle('gana', !!vt.w && vt.c[i] === vt.w);
+      el.classList.toggle('pierde', !!vt.w && vt.c[i] !== vt.w);
+      el.disabled = !!vt.w;
+    });
+    const n = Object.keys(vt.v).length;
+    $('voto-pie').textContent = vt.w ? '¡Decidido!' : self in vt.v ? `✔ Votado · puedes cambiar de idea (${n} votos)` : `← → y A, o toca una tarjeta · ${n} votos`;
+    if (vt.w) { const bar = $('voto-barra'); bar.style.transition = 'width .3s'; bar.style.width = '0%'; }
+  },
+
+  intro(def, all, { round, rounds, tiebreak, duration = 5, voted = false }) {
     this.overlay('intro');
     document.body.classList.add('ruleta-girando');
     $('intro-ronda').textContent = tiebreak ? '⚡ ¡DESEMPATE! ⚡' : rounds === 1 ? 'Práctica' : `Minijuego ${round + 1} de ${rounds}`;
@@ -85,10 +125,11 @@ export const ui = {
     const tira = $('ruleta-tira');
     const H = tira.parentElement.clientHeight || 120;
     const icons = [];
-    for (let i = 0; i < 18; i++) icons.push(all[(i * 7 + round) % all.length].icon);
+    // Si se ha votado, la ruleta no gira: ya se sabe cuál es
+    if (!voted) for (let i = 0; i < 18; i++) icons.push(all[(i * 7 + round) % all.length].icon);
     icons.push(def.icon);
     tira.innerHTML = icons.map((ic) => `<div style="height:${H}px">${ic}</div>`).join('');
-    const spin = Math.min(2.2, duration * 0.45);
+    const spin = voted ? 0.05 : Math.min(2.2, duration * 0.45);
     tira.style.transition = 'none';
     tira.style.transform = 'translateY(0)';
     void tira.offsetWidth;
@@ -96,7 +137,7 @@ export const ui = {
     tira.style.transform = `translateY(${-H * (icons.length - 1)}px)`;
     let k = 0;
     const tick = () => { if (k++ < 14) { sfx('roulette'); later(tick, 40 + k * k * 1.2); } };
-    tick();
+    if (!voted) tick();
     $('intro-icono').textContent = def.icon;
     $('intro-nombre').textContent = def.name;
     $('intro-tipo').textContent = def.kind || '';
@@ -245,7 +286,7 @@ export const ui = {
     }, 2200);
   },
 
-  final(ranking, players, selfSlot) {
+  final(ranking, players, selfSlot, awards = []) {
     this.overlay('final');
     const w = players[ranking[0]?.pid];
     $('final-ganador').textContent = w ? `🏆 ¡${w.name} gana! 🏆` : 'Fin de la partida';
@@ -253,6 +294,15 @@ export const ui = {
       const p = players[e.pid] || {};
       return `<li style="${e.pid === selfSlot ? 'outline:3px solid #00a6ed' : ''}">${MEDAL[e.rank] || ORD[e.rank]} <span class="punto" style="background:${esc(p.color)}"></span>${esc(p.name ?? '?')} · ${e.score}</li>`;
     }).join('');
+    // Premios graciosos: van apareciendo uno a uno
+    const box = $('final-premios');
+    box.hidden = !awards.length;
+    box.innerHTML = awards.map((a, i) => {
+      const p = players[a.pid] || {};
+      return `<li class="${a.pid === selfSlot ? 'mio' : ''}" style="animation-delay:${1.2 + i * 0.7}s">
+        <span class="premio-ico">${esc(a.icon)}</span><span><b>${esc(a.name)}</b> · <span class="punto" style="background:${esc(p.color)}"></span>${esc(p.name ?? '?')}<small>${esc(a.why)}</small></span></li>`;
+    }).join('');
+    awards.forEach((a, i) => later(() => sfx(a.pid === selfSlot ? 'fanfare' : 'points'), (1.2 + i * 0.7) * 1000));
   },
 
   touch(controls, force) {

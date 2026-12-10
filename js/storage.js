@@ -1,12 +1,14 @@
 // Acceso a localStorage. ¡NUNCA RENOMBRAR CLAVES una vez publicadas!
 // El prefijo es neutro (no depende del nombre del juego) para poder renombrarlo sin perder datos.
 export const KEYS = {
-  PERFIL: 'pg.perfil', // {name, color, animal}
+  PERFIL: 'pg.perfil', // {name, color, animal, look}
   AJUSTES: 'pg.ajustes', // {calidad, musica, efectos, vibracion, analitica}
   CLAVE: 'pg.clave', // identificador persistente del jugador (para reconectar)
   ANON: 'pg.anon', // id anónimo de analítica
   STATS: 'pg.stats', // estadísticas locales
   ULTIMA_SALA: 'pg.ultimaSala', // {code, t} para volver tras una caída
+  DESBLOQUEOS: 'pg.desbloqueos', // piezas de vestuario ya anunciadas ['slot:id'] (para avisar solo una vez)
+  SELECCION: 'pg.seleccion', // preferencias del anfitrión: {pool: [ids], elegir: 'ruleta'|'voto'}
 };
 
 export function load(key, fallback) {

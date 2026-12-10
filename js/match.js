@@ -6,6 +6,7 @@ import { rankEntries, withPoints, leadersTied, standings } from './points.js';
 export const PHASE = {
   LOBBY: 'lobby',
   INTRO: 'intro', // ruleta + cartel del minijuego
+  VOTE: 'vote', // votación del siguiente minijuego (si la sala lo eligió)
   COUNTDOWN: 'countdown', // 3-2-1
   PLAY: 'play',
   RESULTS: 'results', // clasificación del minijuego
@@ -14,7 +15,10 @@ export const PHASE = {
 };
 
 /** Duración (s) de cada fase que no es de juego. */
-export const PHASE_TIME = { intro: 30, countdown: 3, results: 4, scores: 5.5, final: 12 };
+export const PHASE_TIME = { intro: 30, countdown: 3, results: 4, scores: 5.5, final: 16, vote: 12 };
+/** Lo que se ve el minijuego ganador antes de pasar a su presentación. */
+export const VOTE_SHOW = 1.6;
+export const VOTE_OPTIONS = 3;
 
 export const ROUND_OPTIONS = [3, 5, 8, 10];
 export const DEFAULT_ROUNDS = 5;
@@ -37,13 +41,15 @@ export function pickOrder(seed, rounds, pool) {
   return order.slice(0, rounds);
 }
 
-export function createMatch({ seed, rounds = DEFAULT_ROUNDS, players, pool, tiebreakGame }) {
+export function createMatch({ seed, rounds = DEFAULT_ROUNDS, players, pool, tiebreakGame, vote = false }) {
   const totals = {};
   for (const p of players) totals[p] = 0;
   return {
     seed,
     rounds,
     order: pickOrder(seed, rounds, pool),
+    pool: pool.slice(),
+    vote: !!vote && pool.length > 1, // si true, cada minijuego se vota entre unos candidatos
     tiebreakGame,
     round: 0,
     totals,
@@ -52,6 +58,36 @@ export function createMatch({ seed, rounds = DEFAULT_ROUNDS, players, pool, tieb
     winner: null,
     finished: false,
   };
+}
+
+/**
+ * Candidatos a votar en la ronda actual: hasta 3 distintos de la selección, mejor si aún no se han
+ * jugado en esta partida y sin repetir el último. Siempre incluye el que tocaba por sorteo.
+ */
+export function voteCandidates(match) {
+  const rng = makeRng(mixSeed(match.seed, 'voto', match.round));
+  const played = new Set(match.history.map((h) => h.game));
+  const last = match.history.at(-1)?.game;
+  const def = match.order[match.round];
+  const rest = rng.shuffle(match.pool.filter((id) => id !== def));
+  // Primero los no jugados, luego el resto (sin el último jugado, salvo que no haya más)
+  const fresh = rest.filter((id) => !played.has(id)), old = rest.filter((id) => played.has(id) && id !== last);
+  const out = [def, ...fresh, ...old, ...rest.filter((id) => id === last)].filter((id, i, a) => a.indexOf(id) === i);
+  return rng.shuffle(out.slice(0, Math.min(VOTE_OPTIONS, match.pool.length)));
+}
+
+/** Ganador de una votación {slot: índice}. Empate: sorteo con la semilla; sin votos, entre todos. */
+export function resolveVote(match, cands, votes) {
+  const count = cands.map(() => 0);
+  for (const c of Object.values(votes || {})) if (Number.isInteger(c) && c >= 0 && c < cands.length) count[c]++;
+  const max = Math.max(...count);
+  const tied = cands.filter((_, i) => count[i] === max);
+  return makeRng(mixSeed(match.seed, 'voto-empate', match.round)).pick(tied);
+}
+
+/** El minijuego votado pasa a ser el de esta ronda. */
+export function applyVote(match, id) {
+  if (match.pool.includes(id)) match.order[match.round] = id;
 }
 
 /** Añade un jugador que entra a mitad de partida (empieza con 0). */

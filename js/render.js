@@ -224,7 +224,7 @@ function ball(r, color, detail = 1) {
  * Crea un animal redondo y simpático. El frente mira hacia +Z.
  * Devuelve un Group con `userData.parts` para animarlo con `animateAnimal`.
  */
-export function makeAnimal(animal = 'gato', color = '#ff5a5f') {
+export function makeAnimal(animal = 'gato', color = '#ff5a5f', look = null) {
   const g = new THREE.Group();
   const body = new THREE.Group();
   g.add(body);
@@ -345,8 +345,9 @@ export function makeAnimal(animal = 'gato', color = '#ff5a5f') {
   blob.rotation.x = -Math.PI / 2;
   blob.position.y = 0.02;
   g.add(blob);
-  g.userData.parts = { body, head, feet, hands, blob };
+  g.userData.parts = { body, head, feet, hands, blob, torso, skull, tail };
   g.userData.phase = Math.random() * 10;
+  if (look) dressAnimal(g, look, color, animal);
   return g;
 }
 
@@ -366,6 +367,268 @@ export function animateAnimal(g, t, { speed = 0, air = false, happy = false, sad
   hands[1].position.y = 0.6 + Math.max(0, happy ? arm : -arm) * 0.35;
   head.rotation.x = sad ? 0.35 : happy ? -0.2 : 0;
   if (happy) body.position.y += Math.abs(Math.sin(t * 9)) * 0.3;
+  if (g.userData.prop) g.userData.prop.rotation.y = t * 12;
+}
+
+// ---------------- Vestuario (accesorios y pieles) ----------------
+
+const GOLD = '#ffc83d';
+const goldMat = () => mat(GOLD, { metalness: 0.7, roughness: 0.25 });
+
+/** Color que contrasta con el del animal (para manchas, rayas...). */
+function contrast(color, k = 0.28) {
+  const c = new THREE.Color(color);
+  const hsl = {};
+  c.getHSL(hsl);
+  return shade(color, hsl.l > 0.3 ? -k : k);
+}
+
+function mesh(geo, material, x = 0, y = 0, z = 0, parent = null) {
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  if (parent) parent.add(m);
+  return m;
+}
+
+function heartShape(s) {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, -0.9 * s);
+  sh.bezierCurveTo(-1.2 * s, -0.1 * s, -0.7 * s, 0.9 * s, 0, 0.35 * s);
+  sh.bezierCurveTo(0.7 * s, 0.9 * s, 1.2 * s, -0.1 * s, 0, -0.9 * s);
+  return sh;
+}
+function starShape(r) {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + Math.PI / 2, rr = i % 2 ? r * 0.45 : r;
+    if (i === 0) sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  return sh;
+}
+
+/** Puntos repartidos por una esfera (sin el frente de la barriga), siempre los mismos. */
+function spots(n, frontCut = 0.45) {
+  const out = [];
+  for (let i = 0; out.length < n && i < n * 4; i++) {
+    const y = 1 - ((i + 0.5) / (n * 2)) * 2 * 0.85;
+    const r = Math.sqrt(1 - y * y), a = i * 2.39996;
+    const d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+    if (d.z > frontCut && Math.abs(d.y) < 0.6) continue;
+    out.push(d);
+  }
+  return out;
+}
+
+function addSpots(parent, center, radius, scale, dirs, size, material) {
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  for (const d of dirs) {
+    const m = mesh(new THREE.IcosahedronGeometry(size, 0), material);
+    m.scale.set(1, 1, 0.3);
+    m.quaternion.setFromUnitVectors(zAxis, d);
+    m.position.set(center.x + d.x * radius * scale.x, center.y + d.y * radius * scale.y, center.z + d.z * radius * scale.z);
+    parent.add(m);
+  }
+}
+
+/** Pone accesorios y piel a un animal hecho con makeAnimal. look = {sombrero, gafas, cuello, piel}. */
+export function dressAnimal(g, look, color = '#ff5a5f', animal = 'gato') {
+  const { body, head, hands, feet, torso, skull, tail } = g.userData.parts;
+  const grp = (parent) => { const x = new THREE.Group(); parent.add(x); return x; };
+  // ----- Sombrero -----
+  const h = grp(head);
+  switch (look.sombrero) {
+    case 'fiesta': {
+      const c = mesh(new THREE.ConeGeometry(0.2, 0.52, 10), mat('#f15bb5'), 0.06, 0.66, 0, h);
+      c.rotation.z = -0.2;
+      for (let i = 0; i < 3; i++) mesh(new THREE.TorusGeometry(0.15 - i * 0.045, 0.025, 4, 12), mat('#ffd23f'), 0.06 + 0.035 * i, 0.5 + i * 0.13, 0, h).rotation.set(Math.PI / 2, 0.2, 0);
+      mesh(new THREE.IcosahedronGeometry(0.07, 0), mat('#ffd23f'), 0.15, 0.92, 0, h);
+      break;
+    }
+    case 'gorra': {
+      const dome = mesh(new THREE.SphereGeometry(0.44, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#00a6ed'), 0, 0.2, 0, h);
+      dome.scale.y = 0.75;
+      const visor = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 14, 1, false, -Math.PI / 2, Math.PI), mat('#0077b6'), 0, 0.22, 0.3, h);
+      visor.scale.z = 1.2;
+      mesh(new THREE.IcosahedronGeometry(0.05, 0), mat('#0077b6'), 0, 0.53, 0, h);
+      break;
+    }
+    case 'lana': {
+      const dome = mesh(new THREE.SphereGeometry(0.47, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#e63946'), 0, 0.14, 0, h);
+      dome.scale.y = 0.9;
+      mesh(new THREE.TorusGeometry(0.46, 0.06, 6, 20), mat('#ffffff'), 0, 0.16, 0, h).rotation.x = Math.PI / 2;
+      mesh(new THREE.IcosahedronGeometry(0.12, 1), mat('#ffffff'), 0, 0.62, 0, h);
+      break;
+    }
+    case 'chistera':
+      mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 18), mat('#24203f'), 0, 0.4, 0, h);
+      mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.5, 16), mat('#24203f'), 0, 0.66, 0, h);
+      mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.09, 16), mat('#e63946'), 0, 0.47, 0, h);
+      h.rotation.z = -0.12;
+      break;
+    case 'helice': {
+      const dome = mesh(new THREE.SphereGeometry(0.34, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#ffd23f'), 0, 0.3, 0, h);
+      dome.scale.y = 0.7;
+      mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 6), mat('#24203f'), 0, 0.6, 0, h);
+      const prop = new THREE.Group();
+      prop.position.y = 0.7;
+      h.add(prop);
+      mesh(new THREE.BoxGeometry(0.7, 0.02, 0.1), mat('#e63946'), 0, 0, 0, prop);
+      mesh(new THREE.BoxGeometry(0.1, 0.02, 0.7), mat('#00a6ed'), 0, 0, 0, prop);
+      g.userData.prop = prop;
+      break;
+    }
+    case 'vaquero':
+      mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 20), mat('#a0693b'), 0, 0.4, 0, h).scale.z = 0.85;
+      mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.34, 14), mat('#a0693b'), 0, 0.58, 0, h);
+      mesh(new THREE.CylinderGeometry(0.305, 0.305, 0.07, 14), mat('#5c3d2e'), 0, 0.46, 0, h);
+      break;
+    case 'casco': {
+      const dome = mesh(new THREE.SphereGeometry(0.47, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#ffb703'), 0, 0.16, 0, h);
+      dome.scale.y = 0.85;
+      mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.04, 18), mat('#ffb703'), 0, 0.17, 0.04, h);
+      mesh(new THREE.BoxGeometry(0.1, 0.08, 0.7), mat('#f48c06'), 0, 0.55, 0, h);
+      break;
+    }
+    case 'corona': {
+      mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 16, 1, true), mat(GOLD, { metalness: 0.7, roughness: 0.25, side: THREE.DoubleSide }), 0, 0.5, 0, h);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        mesh(new THREE.ConeGeometry(0.06, 0.16, 4), goldMat(), Math.sin(a) * 0.26, 0.65, Math.cos(a) * 0.26, h);
+      }
+      mesh(new THREE.IcosahedronGeometry(0.05, 0), mat('#e63946'), 0, 0.5, 0.28, h);
+      break;
+    }
+  }
+  // ----- Gafas -----
+  const ez = animal === 'pinguino' ? 0.53 : 0.47;
+  const gl = grp(head);
+  const frame = mat('#24203f');
+  switch (look.gafas) {
+    case 'redondas':
+      for (const sx of [-1, 1]) mesh(new THREE.TorusGeometry(0.11, 0.022, 6, 16), frame, 0.17 * sx, 0.06, ez, gl);
+      mesh(new THREE.BoxGeometry(0.12, 0.025, 0.025), frame, 0, 0.08, ez + 0.01, gl);
+      break;
+    case 'sol':
+      for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(0.24, 0.14, 0.04), mat('#111122', { metalness: 0.3, roughness: 0.2 }), 0.16 * sx, 0.07, ez + 0.01, gl);
+      mesh(new THREE.BoxGeometry(0.5, 0.035, 0.03), frame, 0, 0.13, ez + 0.01, gl);
+      break;
+    case 'corazon':
+      for (const sx of [-1, 1]) {
+        const m = mesh(new THREE.ExtrudeGeometry(heartShape(0.13), { depth: 0.03, bevelEnabled: false }), mat('#ff4d8d'), 0.17 * sx, 0.07, ez - 0.01, gl);
+        m.rotation.z = Math.PI;
+      }
+      mesh(new THREE.BoxGeometry(0.1, 0.025, 0.025), mat('#ff4d8d'), 0, 0.08, ez + 0.01, gl);
+      break;
+    case 'buceo': {
+      mesh(new THREE.BoxGeometry(0.52, 0.22, 0.08), mat('#48cae4', { transparent: true, opacity: 0.55 }), 0, 0.07, ez, gl);
+      mesh(new THREE.BoxGeometry(0.56, 0.26, 0.05), mat('#ff8c42'), 0, 0.07, ez - 0.04, gl);
+      mesh(new THREE.TorusGeometry(0.49, 0.03, 4, 24), mat('#ff8c42'), 0, 0.07, 0, gl).rotation.x = Math.PI / 2;
+      break;
+    }
+    case 'monoculo':
+      mesh(new THREE.TorusGeometry(0.12, 0.022, 6, 16), goldMat(), 0.17, 0.06, ez + 0.01, gl);
+      mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 4), goldMat(), 0.26, -0.15, ez - 0.03, gl).rotation.z = 0.3;
+      break;
+    case 'antifaz': {
+      const band = mesh(new THREE.CylinderGeometry(0.495, 0.495, 0.17, 20, 1, true, -1.25, 2.5), mat('#24203f', { side: THREE.DoubleSide }), 0, 0.07, 0, gl);
+      band.castShadow = false;
+      for (const sx of [-1, 1]) {
+        const hole = mesh(new THREE.IcosahedronGeometry(0.075, 1), mat('#ffffff'), 0.17 * sx, 0.07, ez + 0.03, gl);
+        hole.scale.set(1.2, 0.8, 0.3);
+        mesh(new THREE.IcosahedronGeometry(0.035, 0), mat(BLACK), 0.17 * sx, 0.07, ez + 0.06, gl);
+      }
+      break;
+    }
+    case 'estrella':
+      for (const sx of [-1, 1]) mesh(new THREE.ExtrudeGeometry(starShape(0.14), { depth: 0.03, bevelEnabled: false }), mat('#ffd23f', { emissive: '#ffb400', emissiveIntensity: 0.3 }), 0.17 * sx, 0.07, ez - 0.01, gl);
+      mesh(new THREE.BoxGeometry(0.08, 0.025, 0.025), mat('#ffd23f'), 0, 0.08, ez + 0.01, gl);
+      break;
+  }
+  // ----- Cuello -----
+  const nk = grp(body);
+  switch (look.cuello) {
+    case 'pajarita':
+      for (const sx of [-1, 1]) {
+        const c = mesh(new THREE.ConeGeometry(0.1, 0.18, 4), mat('#e63946'), 0.09 * sx, 0.9, 0.42, nk);
+        c.rotation.z = sx * Math.PI / 2;
+      }
+      mesh(new THREE.IcosahedronGeometry(0.05, 0), mat('#b5131d'), 0, 0.9, 0.44, nk);
+      break;
+    case 'bufanda': {
+      mesh(new THREE.TorusGeometry(0.34, 0.09, 8, 20), mat('#2ec4b6'), 0, 0.92, 0, nk).rotation.x = Math.PI / 2;
+      const end = mesh(new THREE.BoxGeometry(0.16, 0.36, 0.06), mat('#2ec4b6'), 0.2, 0.74, 0.36, nk);
+      end.rotation.z = 0.2;
+      mesh(new THREE.BoxGeometry(0.17, 0.05, 0.07), mat('#ffffff'), 0.22, 0.66, 0.37, nk).rotation.z = 0.2;
+      break;
+    }
+    case 'collar': {
+      const cols = ['#ff5a8a', '#ffd23f', '#ffffff', '#9b5de5'];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        mesh(new THREE.IcosahedronGeometry(0.075, 0), mat(cols[i % 4]), Math.sin(a) * 0.36, 0.9 - (Math.cos(a) > 0 ? 0.04 : 0), Math.cos(a) * 0.36, nk);
+      }
+      break;
+    }
+    case 'medalla': {
+      for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(0.06, 0.32, 0.03), mat('#00a6ed'), 0.08 * sx, 0.78, 0.44, nk).rotation.z = 0.25 * sx;
+      const d = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 16), goldMat(), 0, 0.6, 0.5, nk);
+      d.rotation.x = Math.PI / 2;
+      break;
+    }
+    case 'capa': {
+      const cape = mesh(new THREE.PlaneGeometry(0.95, 0.9), mat('#e63946', { side: THREE.DoubleSide }), 0, 0.5, -0.47, nk);
+      cape.rotation.x = 0.18;
+      mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 18), mat('#e63946'), 0, 0.92, 0, nk).rotation.x = Math.PI / 2;
+      mesh(new THREE.IcosahedronGeometry(0.06, 0), goldMat(), 0, 0.9, 0.34, nk);
+      break;
+    }
+  }
+  // ----- Piel -----
+  const tc = torso.position, ts = torso.scale;
+  switch (look.piel) {
+    case 'manchas': {
+      const m = mat(contrast(color, 0.3));
+      addSpots(body, tc, 0.49, ts, spots(9), 0.15, m);
+      addSpots(head, skull.position, 0.47, new THREE.Vector3(1, 1, 1), spots(5, 0.2).filter((d) => d.y > 0), 0.12, m);
+      break;
+    }
+    case 'lunares': {
+      const m = mat('#ffffff');
+      addSpots(body, tc, 0.49, ts, spots(14), 0.075, m);
+      addSpots(head, skull.position, 0.47, new THREE.Vector3(1, 1, 1), spots(8, 0.3).filter((d) => d.y > -0.1), 0.06, m);
+      break;
+    }
+    case 'rayas': {
+      const m = mat(contrast(color, 0.32));
+      for (const dy of [-0.22, 0, 0.22]) {
+        const r = Math.sqrt(Math.max(0.01, 0.25 - (dy / ts.y) ** 2)) * 1.01;
+        const ring = mesh(new THREE.TorusGeometry(r, 0.028, 4, 24), m, tc.x, tc.y + dy, tc.z, body);
+        ring.rotation.x = Math.PI / 2;
+        ring.scale.set(ts.x, ts.z, 1);
+      }
+      for (const a of [-0.5, 0, 0.5]) {
+        const arc = mesh(new THREE.TorusGeometry(0.485, 0.03, 4, 16, Math.PI * 0.5), m, 0, 0, 0, head);
+        arc.rotation.set(0, Math.PI / 2 + a, Math.PI * 0.25);
+      }
+      break;
+    }
+    case 'brillo': {
+      const m = mat(color, { metalness: 0.25, roughness: 0.15, emissive: shade(color, -0.2), emissiveIntensity: 0.35 });
+      torso.material = m; skull.material = m;
+      for (const hd of hands) hd.material = m;
+      for (let i = 0; i < 5; i++) {
+        const sp = mesh(new THREE.OctahedronGeometry(0.085, 0), mat('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.8 }), Math.cos(i * 1.7) * 0.55, 0.5 + i * 0.3, Math.sin(i * 1.7) * 0.4, body);
+        sp.castShadow = false;
+      }
+      break;
+    }
+    case 'dorado':
+      for (const x of [...hands, ...feet, tail]) x.material = goldMat();
+      for (const c of head.children) if (c !== skull && c.material && c.material.color && c.material.color.getHexString() === new THREE.Color(shade(color, -0.15)).getHexString()) c.material = goldMat();
+      break;
+  }
+  return g;
 }
 
 /** Etiqueta con el nombre sobre la cabeza. */
@@ -396,7 +659,7 @@ export function makeAvatars(players, pids) {
   const out = {};
   for (const pid of pids) {
     const pl = players[pid];
-    const g = makeAnimal(pl?.animal, pl?.color);
+    const g = makeAnimal(pl?.animal, pl?.color, pl?.look);
     const label = makeLabel(pl?.name ?? '?', '#ffffff');
     label.position.y = 2.25;
     if (matchMedia('(pointer: coarse)').matches) label.scale.multiplyScalar(1.5); // más legible en móvil

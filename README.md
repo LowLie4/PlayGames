@@ -9,6 +9,9 @@ de 3/5/8/10 minijuegos; todos juegan el mismo a la vez y se reparten puntos por 
 
 ## Cómo jugar
 
+En la pantalla de inicio está tu personaje a un lado y el menú al otro; abajo, una barra con ⚙️ Ajustes,
+📊 Estadísticas y las novedades. El botón **👕 Personaje** abre el vestidor (ver más abajo).
+
 - **Crear sala** → comparte el código o el enlace (botón «Copiar enlace»).
 - **Unirse** → escribe el código. También vale abrir `index.html?sala=CODIGO`.
 - **Partida con bots** → partida completa sin conexión contra bots.
@@ -30,6 +33,38 @@ Mientras escribes, las teclas no mueven a tu personaje.
 toque pide confirmación («¿Expulsar?») y el segundo lo saca de la sala. Quien es expulsado vuelve a la pantalla de
 inicio con un aviso y el botón «Volver a la sala»: puede entrar otra vez cuando quiera (no es un veto). Durante
 una partida no se puede expulsar.
+
+**Elegir minijuegos** (anfitrión, en el vestíbulo): «✏️ Elegir» abre la lista de minijuegos. Hay listas rápidas
+(🎲 Todos, 🔘 Solo botones, 🕹️ Con joystick, 🧠 De cabeza, 🎯 Puntería y reflejos, ⚡ Cortos) y se puede tocar cada
+minijuego para quitarlo o ponerlo (siempre queda al menos uno). La elección se recuerda para la próxima sala; si
+era una lista rápida, los minijuegos nuevos que encajen entran solos. Los invitados ven un resumen.
+
+**¿Cómo se elige cada minijuego?** 🎰 **Ruleta** (al azar, como siempre) o 🗳️ **Votación**: antes de cada
+minijuego salen 3 candidatos (preferentemente sin jugar todavía en la partida) y todos votan tocando una tarjeta
+o con ← → y A. Se puede cambiar el voto hasta que se cierra (12 s, o antes si ya han votado todas las personas;
+los bots votan al azar). Gana el más votado; los empates y la falta de votos se sortean con la semilla común.
+
+**Premios del podio**: al final de la partida se reparten hasta 5 premios graciosos según cómo ha ido (🚂 Imparable,
+🚀 La gran remontada, 🧠 Cerebrito, ⚡ Rayo veloz, 🤸 Atleta olímpico, 🎢 Montaña rusa, 😩 Casi, casi, 📌 Fijo en el
+podio, 🎬 Final de película, 🎈 Salida en falso, 📏 Regularidad suiza, 🏮 Farolillo rojo, ⚔️ Duelo a muerte), como
+mucho 2 por jugador. Se calculan igual en todos los equipos a partir del historial y cuentan en tus estadísticas.
+
+### Personaje y accesorios
+
+En **👕 Personaje** cambias nombre, animal y color, y te pones accesorios en cuatro huecos: 🎩 sombrero, 👓 gafas,
+🎀 cuello y ✨ piel. Arrastra sobre el personaje para girarlo. Hay piezas libres desde el principio y otras que se
+**desbloquean jugando** (las bloqueadas muestran 🔒 y lo que falta, con su progreso):
+
+| Hueco | Piezas y cómo se consiguen |
+|---|---|
+| Sombrero | Gorro de fiesta (libre) · Gorra (1 partida) · Gorro de lana (5 partidas) · Chistera (gana 1 partida) · Gorro con hélice (juega 15 minijuegos distintos) · Sombrero vaquero (gana 2 veces Carrera de carretillas) · Casco de obra (gana 2 veces Torre de cajas) · Corona (gana 10 partidas) |
+| Gafas | Redondas (libres) · De sol (gana 5 minijuegos) · De corazón (gana 2 veces Parejas) · De buceo (gana 2 veces Pesca rápida) · Monóculo (gana 2 veces Subasta relámpago) · Antifaz (gana 2 veces Linterna) · De estrella (5 premios) |
+| Cuello | Pajarita (libre) · Bufanda (3 partidas) · Collar de flores (1 premio) · Medalla (sube al podio 3 veces) · Capa de héroe (gana 3 partidas) |
+| Piel | Lisa (libre) · Manchas (juega 20 minijuegos) · Rayas (gana 10 minijuegos) · Lunares (sube al podio 5 veces) · Brillante (gana 25 minijuegos) · Detalles de oro (15 premios) |
+
+Al conseguir una pieza sale un aviso 🎁 y una insignia en el botón 👕 hasta que entras a verla. Los demás jugadores
+ven tus accesorios (van en el perfil de la sala) y los bots se visten al azar. Los desbloqueos salen de las
+estadísticas locales.
 
 **Parkour**: cuando llegas a la meta puedes **mirar a los demás corredores**; ◀ ▶ (o tocar la pantalla)
 cambia a quién sigues.
@@ -102,7 +137,8 @@ el color es tu territorio).
 - Eventos en `NET_EVENTS` (`js/net.js`): lista indexada que **solo crece al final**. `expulsar` lleva `{motivo}`:
   `llena` (sala completa) o `expulsado` (lo ha sacado el anfitrión). El índice es el nombre de la
   acción en el cable (`e0`, `e1`…). `listo` = «¡Entendido!» en la presentación; `chat` = mensaje de texto (el
-  nombre de quien lo envía lo pone quien lo recibe, según la sala).
+  nombre de quien lo envía lo pone quien lo recibe, según la sala). `voto` = `{r, c}` voto de un invitado en la
+  votación del minijuego (el anfitrión manda el estado de la votación dentro de `partida`, campo `vt`).
 - Instantáneas = `[cabecera[], jugadores[][], extra]`, arrays con índices fijos que **solo crecen al final**.
 - **Semilla compartida** para todo lo aleatorio (orden de minijuegos, mezcla de vasos, inclinación…).
 - **Reconexión**: cada jugador tiene una clave persistente (`pg.clave`); si se cae y vuelve con el mismo código
@@ -120,12 +156,15 @@ css/style.css
 js/main.js            arranque, menús y bucle de paso fijo
 js/game.js            sala, flujo de partida, anfitrión/invitado, reconexión y migración
 js/net.js             Trystero + sala local + NET_EVENTS
-js/match.js           rondas, desempates (lógica pura)
+js/match.js           rondas, desempates y votación (lógica pura)
+js/selection.js       qué minijuegos entran y listas rápidas (lógica pura)
+js/awards.js          premios graciosos del podio (lógica pura)
+js/cosmetics.js       accesorios y desbloqueos (lógica pura; ids guardados, ¡no renombrar!)
 js/points.js          reparto de puntos y clasificaciones (lógica pura)
 js/rng.js             aleatorio determinista con semilla
 js/input.js           teclado, mando y táctil
-js/render.js          Three.js: escena, partículas, confeti, animales
-js/showcase.js        escenas de menú, vestíbulo y podio
+js/render.js          Three.js: escena, partículas, confeti, animales y sus accesorios
+js/showcase.js        escenas de menú, vestidor, vestíbulo y podio
 js/audio.js           efectos y música con WebAudio
 js/ui.js              interfaz DOM
 js/chat.js            chat de texto de la sala

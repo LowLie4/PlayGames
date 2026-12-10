@@ -38,7 +38,7 @@ export class Showcase {
   }
 
   _addAvatar(p, x, z, y = 0) {
-    const a = makeAnimal(p.animal, p.color);
+    const a = makeAnimal(p.animal, p.color, p.look);
     a.position.set(x, y, z);
     if (p.name) { const l = makeLabel(p.name); l.position.y = 2.3; a.add(l); }
     this.group.add(a);
@@ -46,27 +46,61 @@ export class Showcase {
     return a;
   }
 
-  menu(profile) {
+  /** Menú principal: tu personaje en grande en su hueco de la pantalla. */
+  menu(profile) { this._solo('menu', profile); }
+  /** Pantalla «Personaje»: igual, pero se gira arrastrando. */
+  wardrobe(profile) { this._solo('wardrobe', profile); }
+
+  _solo(mode, profile) {
     this._reset();
-    this.mode = 'menu';
+    this.mode = mode;
     if (profile) this.profile = profile;
     const p = this.profile || { animal: 'gato', color: '#ff5a5f' };
     const a = this._addAvatar({ ...p, name: '' }, 0, 0);
-    a.scale.setScalar(2.2);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.4, 24), mat('#ffb400'));
-    base.position.y = -0.2;
-    this.group.add(base);
-    this.gfx.camPos.set(0, 4.5, 11);
-    this.gfx.camLook.set(0, 2.6, 0);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.18, 24), mat('#ffb400'));
+    base.position.y = 0.03; // por encima del césped (si coinciden, parpadea)
+    a.add(base);
+    this.solo = a;
+    this.rotY = mode === 'wardrobe' ? 0.35 : 0;
+    this.layout(true);
   }
 
   setProfile(profile) {
     this.profile = profile;
-    if (this.mode === 'menu') this.menu(profile);
+    if (this.mode === 'menu' || this.mode === 'wardrobe') this._solo(this.mode, profile);
+  }
+
+  /** Gira el personaje (pantalla Personaje). */
+  turn(d) { this.rotY += d; }
+
+  /**
+   * Coloca cámara y escala para que el personaje quede centrado en el hueco que le deja la interfaz
+   * (.inicio-personaje en el menú, #personaje-vista en Personaje).
+   */
+  layout(snap = false) {
+    const el = document.querySelector(this.mode === 'wardrobe' ? '#personaje-vista' : '#pantalla-inicio .inicio-personaje');
+    const r = el?.getBoundingClientRect();
+    const W = innerWidth, H = innerHeight;
+    let fx = 0.5, fy = 0.45, fh = 0.5;
+    if (r && r.width > 10 && r.height > 10) {
+      // En el menú la tarjeta del nombre ocupa la parte baja del hueco
+      const bottom = this.mode === 'menu' ? r.bottom - 70 : r.bottom - 34;
+      fx = (r.left + r.width / 2) / W;
+      fy = (r.top + bottom) / 2 / H;
+      fh = Math.max(0.12, (bottom - r.top) / H);
+    }
+    const dist = 11, halfH = Math.tan((this.gfx.camera.fov * Math.PI) / 360) * dist, halfW = halfH * (W / H);
+    const scale = Math.max(0.9, Math.min(2.6, (fh * 2 * halfH * 0.9) / 2.2));
+    const ay = scale * 1.05;
+    if (this.solo) this.solo.scale.setScalar(scale);
+    const lx = -(fx - 0.5) * 2 * halfW, ly = ay + (fy - 0.5) * 2 * halfH;
+    this.gfx.camLook.set(lx, ly, 0);
+    this.gfx.camPos.set(lx, ly + 1.2, dist);
+    if (snap) this.gfx.camera.position.copy(this.gfx.camPos);
   }
 
   lobby(players) {
-    const sig = players.map((p) => p.slot + p.animal + p.color + p.name + p.connected).join('|');
+    const sig = players.map((p) => p.slot + p.animal + p.color + p.name + p.connected + JSON.stringify(p.look || {})).join('|');
     if (this.mode === 'lobby' && this.sig === sig && this.group) return;
     this._reset();
     this.mode = 'lobby';
@@ -125,6 +159,8 @@ export class Showcase {
     for (const a of this.avatars) {
       animateAnimal(a, this.t, { happy: a.userData.happy, sad: a.userData.sad });
       if (this.mode === 'menu') a.rotation.y = Math.sin(this.t * 0.6) * 0.6;
+      if (this.mode === 'wardrobe') a.rotation.y = this.rotY + Math.sin(this.t * 0.8) * 0.08;
     }
+    if (this.mode === 'menu' || this.mode === 'wardrobe') this.layout();
   }
 }

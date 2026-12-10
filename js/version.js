@@ -1,8 +1,21 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.8.1';
+export const VERSION = '0.9.0';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.9.0',
+    fecha: '2026-12-10',
+    cambios: [
+      'Menú principal nuevo: tu personaje a un lado, los botones al otro y una barra abajo con ajustes, estadísticas y novedades.',
+      'Pantalla 👕 Personaje: nombre, animal, color y accesorios (sombreros, gafas, cosas para el cuello y pieles). Arrastra para girarlo.',
+      'Accesorios desbloqueables jugando: gorra, chistera, corona, gafas de sol, capa de héroe, rayas, piel brillante, detalles de oro… Cada uno dice qué falta para conseguirlo.',
+      'El anfitrión puede elegir qué minijuegos entran en la partida, con listas rápidas (solo botones, de cabeza, cortos…) o uno a uno. Se recuerda para la próxima vez.',
+      'Nuevo modo de elección: votación. Antes de cada minijuego salen 3 candidatos y todos votan (se puede cambiar de idea hasta que se cierra).',
+      'Premios graciosos en el podio final: Imparable, La gran remontada, Cerebrito, Farolillo rojo, Casi casi… Cuentan para desbloquear accesorios.',
+      'Los bots también se visten con accesorios al azar.',
+    ],
+  },
   {
     version: '0.8.1',
     fecha: '2026-12-08',

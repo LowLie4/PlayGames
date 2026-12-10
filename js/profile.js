@@ -1,8 +1,9 @@
-// Perfil del jugador (nombre, color, animal) e identidad persistente.
+// Perfil del jugador (nombre, color, animal, look = accesorios) e identidad persistente.
 // Hoy vive en localStorage. Para añadir cuentas (p. ej. Supabase) más adelante basta con
 // implementar otro proveedor con la misma interfaz y elegirlo en `getProvider()`:
 //   { load(): Promise<perfil>, save(perfil): Promise<void>, playerKey(): string }
 import { KEYS, load, save, randomId } from './storage.js';
+import { sanitizeLook } from './cosmetics.js';
 
 export const ANIMALS = [
   { id: 'gato', name: 'Gato' },
@@ -25,6 +26,7 @@ function defaultProfile() {
     name: NOMBRES[i],
     color: COLORS[Math.floor(Math.random() * COLORS.length)],
     animal: ANIMALS[Math.floor(Math.random() * ANIMALS.length)].id,
+    look: sanitizeLook(null),
   };
 }
 
@@ -48,7 +50,7 @@ export function sanitize(p) {
   const name = String(p.name || '').replace(/[<>]/g, '').trim().slice(0, 14) || 'Jugador';
   const color = COLORS.includes(p.color) ? p.color : COLORS[0];
   const animal = ANIMALS.some((a) => a.id === p.animal) ? p.animal : ANIMALS[0].id;
-  return { name, color, animal };
+  return { name, color, animal, look: sanitizeLook(p.look) };
 }
 
 export function getProvider() {

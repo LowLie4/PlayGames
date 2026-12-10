@@ -4,7 +4,7 @@ import { NET_EVENTS, makeRoomCode, normalizeCode, isValidCode } from '../js/net.
 import { makeRng } from '../js/rng.js';
 
 test('NET_EVENTS solo crece al final (prefijo congelado)', () => {
-  const FROZEN = ['hola', 'sala', 'input', 'accion', 'snap', 'partida', 'resultado', 'expulsar', 'ping', 'pong', 'reaccion', 'listo', 'chat'];
+  const FROZEN = ['hola', 'sala', 'input', 'accion', 'snap', 'partida', 'resultado', 'expulsar', 'ping', 'pong', 'reaccion', 'listo', 'chat', 'voto'];
   assert.deepEqual(NET_EVENTS.slice(0, FROZEN.length), FROZEN);
   assert.equal(new Set(NET_EVENTS).size, NET_EVENTS.length);
 });

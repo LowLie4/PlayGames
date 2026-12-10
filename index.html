@@ -16,36 +16,56 @@
   <div id="ui">
     <!-- INICIO -->
     <section id="pantalla-inicio" class="pantalla activa">
-      <h1 class="logo">Party<span>Games</span></h1>
-      <p class="lema">¡Minijuegos con amigos, directo en el navegador!</p>
-      <div class="panel perfil">
-        <label class="campo">Tu nombre
-          <input id="perfil-nombre" maxlength="14" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="selector-animal">
-          <button class="btn-redondo" id="animal-prev" aria-label="Animal anterior">◀</button>
-          <span id="animal-nombre">Gato</span>
-          <button class="btn-redondo" id="animal-next" aria-label="Animal siguiente">▶</button>
+      <div class="inicio">
+        <header class="inicio-cabecera">
+          <h1 class="logo">Party<span>Games</span></h1>
+          <p class="lema">¡Minijuegos con amigos, directo en el navegador!</p>
+        </header>
+        <div class="inicio-cuerpo">
+          <!-- A la izquierda (o arriba en vertical) se ve tu personaje en 3D -->
+          <div class="inicio-personaje">
+            <div class="tarjeta-yo">
+              <span class="yo-hola">¡Hola,</span>
+              <span class="yo-nombre" id="yo-nombre">Jugador</span>
+              <button class="btn naranja" id="btn-personaje">👕 Personaje<span class="insignia" id="personaje-nuevo" hidden></span></button>
+            </div>
+          </div>
+          <div class="menu">
+            <button class="btn grande verde" id="btn-crear">🎉 Crear sala</button>
+            <div class="unirse">
+              <input id="codigo-sala" placeholder="CÓDIGO" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false">
+              <button class="btn azul" id="btn-unirse">Unirse</button>
+            </div>
+            <button class="btn hidden-ok naranja" id="btn-volver-sala" hidden>↩ Volver a la sala</button>
+            <div class="fila">
+              <button class="btn morado" id="btn-rapida">🤖 Partida con bots</button>
+              <button class="btn amarillo" id="btn-practica">🎯 Práctica</button>
+            </div>
+          </div>
         </div>
-        <div class="colores" id="perfil-colores"></div>
+        <nav class="barra-inicio">
+          <button class="btn blanco peq" id="btn-ajustes">⚙️ Ajustes</button>
+          <button class="btn blanco peq" id="btn-stats">📊 Estadísticas</button>
+          <button class="btn blanco peq" id="btn-novedades">📜 v<span id="version"></span></button>
+        </nav>
       </div>
-      <div class="menu">
-        <button class="btn grande verde" id="btn-crear">🎉 Crear sala</button>
-        <div class="unirse">
-          <input id="codigo-sala" placeholder="CÓDIGO" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false">
-          <button class="btn azul" id="btn-unirse">Unirse</button>
-        </div>
-        <button class="btn hidden-ok naranja" id="btn-volver-sala" hidden>↩ Volver a la sala</button>
-        <div class="fila">
-          <button class="btn morado" id="btn-rapida">🤖 Partida con bots</button>
-          <button class="btn amarillo" id="btn-practica">🎯 Práctica</button>
-        </div>
-        <div class="fila">
-          <button class="btn blanco" id="btn-ajustes">⚙️ Ajustes</button>
-          <button class="btn blanco" id="btn-stats">📊 Estadísticas</button>
+    </section>
+
+    <!-- PERSONAJE: nombre, animal, color y vestuario -->
+    <section id="pantalla-personaje" class="pantalla">
+      <div class="personaje">
+        <div class="personaje-vista" id="personaje-vista" title="Arrastra para girar"><span class="mini">↔ Arrastra para girar</span></div>
+        <div class="panel personaje-panel">
+          <h2>👕 Tu personaje</h2>
+          <label class="campo">Nombre
+            <input id="perfil-nombre" maxlength="14" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="pestanas" id="vest-pestanas" role="tablist"></div>
+          <div class="vest-items" id="vest-items"></div>
+          <p class="vest-info" id="vest-info"></p>
+          <button class="btn verde" id="btn-personaje-listo">✔ Listo</button>
         </div>
       </div>
-      <footer class="pie"><button class="enlace" id="btn-novedades">v<span id="version"></span> · Novedades</button></footer>
     </section>
 
     <!-- SALA / VESTÍBULO -->
@@ -62,6 +82,15 @@
         <div id="sala-anfitrion">
           <div class="mini">Minijuegos por partida</div>
           <div class="chips" id="sala-rondas"></div>
+          <div class="sala-juegos">
+            <span id="sala-juegos-txt"></span>
+            <button class="btn blanco peq" id="btn-elegir-juegos">✏️ Elegir</button>
+          </div>
+          <div class="mini">¿Cómo se elige cada minijuego?</div>
+          <div class="chips" id="sala-elegir">
+            <button class="chip" data-e="ruleta">🎰 Ruleta</button>
+            <button class="chip" data-e="voto">🗳️ Votación</button>
+          </div>
           <div class="fila bots">
             <span class="mini">Bots</span>
             <button class="btn-redondo" id="bot-menos">−</button>
@@ -69,6 +98,7 @@
           </div>
           <button class="btn grande verde" id="btn-empezar">▶ ¡Empezar!</button>
         </div>
+        <p class="resumen" id="sala-resumen"></p>
         <p class="espera" id="sala-espera">Esperando a que el anfitrión empiece…</p>
         <p class="estado-red" id="sala-estado"></p>
         <button class="btn blanco peq" id="btn-salir-sala">Salir</button>
@@ -130,6 +160,12 @@
         <div class="intro-tiempo"><div id="intro-barra"></div></div>
       </div>
     </div>
+    <div class="capa" id="ov-voto">
+      <div class="intro-ronda" id="voto-ronda"></div>
+      <div class="voto-opciones" id="voto-opciones"></div>
+      <div class="voto-pie" id="voto-pie"></div>
+      <div class="intro-tiempo voto-tiempo"><div id="voto-barra"></div></div>
+    </div>
     <div class="capa" id="ov-cuenta"><div class="cuenta" id="cuenta-num">3</div><div class="cuenta-ayuda" id="cuenta-ayuda" hidden></div></div>
     <div class="capa" id="ov-resultados">
       <div class="panel resultados">
@@ -148,6 +184,7 @@
       <div class="final">
         <h2 class="ganador" id="final-ganador"></h2>
         <ol class="podio-lista" id="final-lista"></ol>
+        <ul class="premios" id="final-premios" hidden></ul>
         <div class="fila">
           <button class="btn verde" id="btn-final-sala">Volver a la sala</button>
           <button class="btn blanco" id="btn-final-salir">Salir</button>
@@ -188,6 +225,15 @@
           <button class="btn rojo peq" id="btn-abandonar" hidden>Abandonar partida</button>
           <button class="btn verde" data-cerrar>Listo</button>
         </div>
+      </div>
+    </div>
+    <div class="modal" id="modal-juegos" hidden>
+      <div class="panel ancho juegos-panel">
+        <h2>🎮 Minijuegos de la partida</h2>
+        <div class="presets" id="juegos-presets"></div>
+        <p class="mini" id="juegos-cuenta"></p>
+        <div class="tarjetas juegos-lista" id="juegos-lista"></div>
+        <button class="btn verde" data-cerrar>✔ Listo</button>
       </div>
     </div>
     <div class="modal" id="modal-novedades" hidden>
