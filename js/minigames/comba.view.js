@@ -77,7 +77,7 @@ export function createView(ctx) {
   gfx.camPos.set(0, 4.2, 10 + half * 0.35);
   gfx.camLook.set(0, 1.3, 0);
   let time = 0, hint = 3;
-  ctx.ui.prompt('¡Salta con A cuando pase la cuerda!');
+  ctx.ui.prompt('¡Salta con [A] cuando pase la cuerda!');
 
   function jump() {
     const me = sim.P[selfPid];

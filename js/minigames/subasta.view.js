@@ -232,7 +232,7 @@ export function createView(ctx) {
     if (me && sim.ph === PH.BID) {
       if (sim.leader === selfPid) pr = `¡Vas ganando! Pagarías 🪙 ${sim.price}`;
       else if (me.coins < sim.price + 1) pr = 'No te llegan las monedas…';
-      else pr = `A: +1 (🪙 ${sim.price + 1})` + (me.coins >= sim.price + 3 ? ` · B: +3 (🪙 ${sim.price + 3})` : '');
+      else pr = `[A]: +1 (🪙 ${sim.price + 1})` + (me.coins >= sim.price + 3 ? ` · [B]: +3 (🪙 ${sim.price + 3})` : '');
     } else if (me && sim.ph === PH.SHOW) pr = `Tienes 🪙 ${me.coins}`;
     if (pr !== lastPrompt) { lastPrompt = pr; ctx.ui.prompt(pr); }
 

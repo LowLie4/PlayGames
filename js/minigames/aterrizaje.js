@@ -192,7 +192,7 @@ export default {
   name: 'Aterrizaje',
   icon: '🚀',
   kind: 'Habilidad',
-  desc: 'Baja tu cohete y pósate en la plataforma: mantén A para frenar con el motor (gasta combustible) y muévete de lado. Más suave, más centrado y más rápido = más puntos. ¡Cuidado con el viento!',
+  desc: 'Baja tu cohete y pósate en la plataforma: mantén [A] para frenar con el motor (gasta combustible) y muévete de lado. Más suave, más centrado y más rápido = más puntos. ¡Cuidado con el viento!',
   controls: { move: true, a: 'Motor', keys: 'Mantén ESPACIO para el motor, ←/→ para moverte de lado' },
   duration: 58,
   showTimer: false,

@@ -148,7 +148,7 @@ export default {
   name: 'Cortar la tarta',
   icon: '🍰',
   kind: 'Precisión',
-  desc: 'Un cuchillo va y viene sobre tu tarta. Pulsa A para cortar y deja trozos lo más iguales posible: primero 2, luego 3, 4, 5… y al final 3 a toda velocidad. Cada ronda el cuchillo va más rápido. Hasta 100 puntos por ronda.',
+  desc: 'Un cuchillo va y viene sobre tu tarta. Pulsa [A] para cortar y deja trozos lo más iguales posible: primero 2, luego 3, 4, 5… y al final 3 a toda velocidad. Cada ronda el cuchillo va más rápido. Hasta 100 puntos por ronda.',
   controls: { move: false, a: 'Cortar', tap: 'Toca para cortar', keys: 'ESPACIO para cortar' },
   duration: Math.ceil(ROUNDS.length * (READY + CUT_MAX + REVEAL)) + 1,
   showTimer: false,

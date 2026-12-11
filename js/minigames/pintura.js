@@ -139,7 +139,7 @@ export function createSim(seed, pids) {
       const p = P[pid];
       const total = PI_G * PI_G;
       if (!p) return `Líder: ${Math.max(...list.map((o) => o.cells))} casillas`;
-      return `🎨 ${Math.round((p.cells / total) * 100)} %` + (p.cd > 0 ? ` · chapuzón en ${Math.ceil(p.cd)}` : ' · ¡chapuzón listo! (A)');
+      return `🎨 ${Math.round((p.cells / total) * 100)} %` + (p.cd > 0 ? ` · chapuzón en ${Math.ceil(p.cd)}` : ' · ¡chapuzón listo! ([A])');
     },
   };
   function paint(c, idx) {
@@ -178,7 +178,7 @@ export default {
   name: 'Pintura',
   icon: '🎨',
   kind: 'Territorio',
-  desc: 'Pinta el suelo de tu color pisándolo y pisa la pintura de los demás. A = chapuzón de pintura; los botes pintan aún más.',
+  desc: 'Pinta el suelo de tu color pisándolo y pisa la pintura de los demás. [A] = chapuzón de pintura; los botes pintan aún más.',
   controls: { move: true, a: 'Chapuzón', keys: 'WASD/flechas para moverte, ESPACIO para el chapuzón' },
   duration: PI_DURATION,
   resultLabel: (e) => `${e.score} casillas`,

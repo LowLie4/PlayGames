@@ -384,3 +384,5 @@ input[type=range] { padding: 0; }
 .subasta-panel .sp-tiempo { height: 8px; margin-top: 6px; border-radius: 4px; background: #ffffff33; overflow: hidden; }
 .subasta-panel .sp-tiempo i { display: block; height: 100%; width: 0; background: var(--c, #ffd23f); transition: width 0.1s linear; }
 .subasta-panel.prisa .sp-tiempo i { background: #ff5a5f; }
+/* Minijuegos con ratón: puntero de mira sobre la escena */
+.modo-raton #escena { cursor: crosshair; }

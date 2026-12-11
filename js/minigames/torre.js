@@ -1,5 +1,5 @@
 // TORRE DE CAJAS — por turnos, todos apilan cajas en la MISMA torre. Una grúa pasea tu caja de lado a
-// lado: pulsa A para soltarla. Si la torre queda descompensada (el peso de lo de arriba cae fuera de la
+// lado: pulsa [A] para soltarla. Si la torre queda descompensada (el peso de lo de arriba cae fuera de la
 // caja que lo sostiene), se derrumba desde ese punto. +1 por caja, +2 extra si cae clavada encima;
 // tirar solo tu caja resta 1 y derribar más cajas resta 3. La grúa va más rápida cuanto más alta es la torre.
 import { makeRng, mixSeed } from '../rng.js';
@@ -173,7 +173,7 @@ export default {
   name: 'Torre de cajas',
   icon: '🏗️',
   kind: 'Precisión',
-  desc: 'Por turnos, todos apiláis cajas en la misma torre. La grúa pasea tu caja de lado a lado: pulsa A para soltarla. Si lo de arriba queda descompensado, ¡la torre se derrumba! +1 por caja, +2 si cae clavada; tirar tu caja resta 1 y derribar la torre, 3.',
+  desc: 'Por turnos, todos apiláis cajas en la misma torre. La grúa pasea tu caja de lado a lado: pulsa [A] para soltarla. Si lo de arriba queda descompensado, ¡la torre se derrumba! +1 por caja, +2 si cae clavada; tirar tu caja resta 1 y derribar la torre, 3.',
   controls: { move: false, a: 'Soltar caja', tap: 'Toca para soltar', keys: 'ESPACIO para soltar' },
   duration: Math.ceil(8 * turnsPer(8) * (TURN_TIME + FALL + CRASH)) + 1,
   showTimer: false,

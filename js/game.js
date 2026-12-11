@@ -7,7 +7,7 @@ import { createMatch, addPlayer, currentGameId, roundSeed, recordResults, advanc
 import { standings, withPoints } from './points.js';
 import { TICK } from './minigames/common.js';
 import { makeRng, freshSeed } from './rng.js';
-import { packInput, unpackInput, rumble } from './input.js';
+import { packInput, unpackInput, rumble, setMouseMode } from './input.js';
 import { ui } from './ui.js';
 import { sfx, playMusic, stopMusic } from './audio.js';
 import { track } from './analytics.js';
@@ -610,6 +610,7 @@ export class Game {
   enterPhase(phase, left = 0) {
     const prevPhase = this.phase;
     this.phase = phase;
+    setMouseMode(false);
     this.phaseEnd = performance.now() + left * 1000;
     ui.clearTimers();
     const players = this.players;
@@ -660,6 +661,7 @@ export class Game {
         if (prevPhase === PHASE.COUNTDOWN) ui.go(); else ui.overlay(null);
         ui.hud({ title: `${this.cur.def.icon} ${this.cur.def.name}` });
         ui.setHelp(this.cur.def);
+        setMouseMode(!!this.cur.def.controls?.mouse && this.cur.pids.includes(this.selfSlot));
         ui.spectator(this.selfSlot < 0 || !this.cur.pids.includes(this.selfSlot));
         ui.touch(this.cur.def.controls, this.settings.tactil && this.cur.pids.includes(this.selfSlot));
         if (this.cur.def.music !== false) playMusic(this.cur.seed);
@@ -758,6 +760,10 @@ export class Game {
 
   /** Una vez por fotograma, antes de los ticks: lee el input local. */
   setLocalInput(inp) {
+    // Ratón: la vista convierte la posición de pantalla en un punto del mundo (tx, tz)
+    const aimAt = this.phase === PHASE.PLAY && inp.aim && this.cur?.view?.aimAt;
+    const w = aimAt ? this.cur.view.aimAt(inp.sx, inp.sy) : null;
+    if (w) { inp.tx = w.x; inp.tz = w.z; } else inp.aim = false;
     this.inp = inp;
     // Las pulsaciones solo se guardan durante el juego (si no, una A de la presentación se colaba al empezar)
     if (this.phase === PHASE.PLAY) {

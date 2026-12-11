@@ -187,7 +187,7 @@ export default {
   name: 'Carrera de carretillas',
   icon: '🛒',
   kind: 'Parejas',
-  desc: 'Por parejas: uno va en la carretilla y la dirige esquivando conos y barro; el otro la empuja alternando A y B (repetir botón hace tropezar). Si sois impares, alguien hace las dos cosas. La pareja comparte puesto.',
+  desc: 'Por parejas: uno va en la carretilla y la dirige esquivando conos y barro; el otro la empuja alternando [A] y [B] (repetir botón hace tropezar). Si sois impares, alguien hace las dos cosas. La pareja comparte puesto.',
   controls: { move: true, a: 'Empujar (alterna con B)', b: 'Empujar (alterna con A)', keys: 'Quien dirige: ←/→ o A/D · Quien empuja: ESPACIO y SHIFT alternando' },
   duration: CR_DURATION,
   resultLabel: (e) => (e.score >= 900 ? `🏁 ${1000 - e.score + 1}.ª pareja` : `${Math.round(e.score)} m`),

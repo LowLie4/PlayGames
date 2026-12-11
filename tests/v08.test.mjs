@@ -18,7 +18,7 @@ const run = (sim, secs, inputs = {}) => { for (let i = 0; i < secs / TICK && !si
 const runUntil = (sim, cond, max = 60) => { for (let i = 0; i < max / TICK && !cond() && !sim.done; i++) { sim.step(TICK, {}); sim.fx.length = 0; } };
 
 test('el registro añade los nueve juegos nuevos al final', () => {
-  assert.deepEqual(MINIGAMES.slice(22).map((m) => m.id), ['comba', 'carretillas', 'pendulos', 'quienfalta', 'sombras', 'reloj', 'tarta', 'subasta', 'torre']);
+  assert.deepEqual(MINIGAMES.slice(22, 31).map((m) => m.id), ['comba', 'carretillas', 'pendulos', 'quienfalta', 'sombras', 'reloj', 'tarta', 'subasta', 'torre']);
 });
 
 // ---------- Comba ----------

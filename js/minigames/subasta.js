@@ -145,7 +145,7 @@ export default {
   name: 'Subasta relámpago',
   icon: '🔨',
   kind: 'Estrategia',
-  desc: 'Salen 6 cajas a subasta y empiezas con 12 monedas. A puja +1 y B puja +3; cada puja reinicia la cuenta atrás y gana el último en pujar. Sabes de qué tipo es cada caja, pero no lo que trae… ¡y algunas restan! Cada moneda que te sobre vale 1 punto.',
+  desc: 'Salen 6 cajas a subasta y empiezas con 12 monedas. [A] puja +1 y [B] puja +3; cada puja reinicia la cuenta atrás y gana el último en pujar. Sabes de qué tipo es cada caja, pero no lo que trae… ¡y algunas restan! Cada moneda que te sobre vale 1 punto.',
   controls: { move: false, a: 'Pujar +1', b: 'Pujar +3', tap: 'Toca a la izquierda +1, a la derecha +3', keys: 'ESPACIO +1 · SHIFT +3' },
   duration: Math.ceil(LOTS * (SHOW + BID_MAX + OPEN)) + 1,
   showTimer: false,

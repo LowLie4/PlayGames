@@ -281,7 +281,7 @@ export default {
   name: 'Linterna',
   icon: '🔦',
   kind: 'Exploración',
-  desc: 'Laberinto a oscuras: busca con tu linterna las llaves que brillan y cógelas antes que nadie. Las doradas valen 3. Con A haces un destello que deslumbra a quien tengas delante.',
+  desc: 'Laberinto a oscuras: busca con tu linterna las llaves que brillan y cógelas antes que nadie. Las doradas valen 3. Con [A] haces un destello que deslumbra a quien tengas delante.',
   controls: { move: true, a: 'Destello', keys: 'WASD/flechas para moverte, ESPACIO para hacer un destello' },
   duration: LI_DURATION,
   music: false,

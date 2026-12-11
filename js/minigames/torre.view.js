@@ -213,7 +213,7 @@ export function createView(ctx) {
     bar.classList.toggle('prisa', sim.ph === PH.AIM && left < 2);
 
     let pr = '';
-    if (sim.ph === PH.AIM) pr = tp === selfPid ? 'A para soltar la caja' : `${name} va a soltar su caja…`;
+    if (sim.ph === PH.AIM) pr = tp === selfPid ? '[A] para soltar la caja' : `${name} va a soltar su caja…`;
     if (pr !== lastPrompt) { lastPrompt = pr; ctx.ui.prompt(pr); }
 
     for (const f of sim.fx) {

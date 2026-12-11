@@ -122,7 +122,7 @@ export function createView(ctx) {
     const { drv, push } = sim.roles(mine);
     const mate = mine.members.find((p) => p !== selfPid);
     const who = mate !== undefined ? ` (con ${players[mate]?.name ?? '?'})` : '';
-    ctx.ui.prompt(drv === push ? '🕹️💪 Vas solo: dirige con ←/→ y empuja alternando A y B' : selfPid === drv ? `🕹️ Diriges${who}: esquiva conos y barro con ←/→` : `💪 Empujas${who}: alterna A y B`);
+    ctx.ui.prompt(drv === push ? '🕹️💪 Vas solo: dirige con ←/→ y empuja alternando [A] y [B]' : selfPid === drv ? `🕹️ Diriges${who}: esquiva conos y barro con ←/→` : `💪 Empujas${who}: alterna [A] y [B]`);
   }
   let hint = 5, time = 0;
   const follow = () => mine || sim.teams.slice().sort((a, b) => b.z - a.z)[0];

@@ -3,7 +3,7 @@ import { Gfx } from './render.js';
 import { Showcase } from './showcase.js';
 import { Game } from './game.js';
 import { ui } from './ui.js';
-import { initInput, poll, bindTouchControls, isTouchDevice, setVibration } from './input.js';
+import { initInput, poll, bindTouchControls, bindPointerAim, isTouchDevice, setVibration } from './input.js';
 import { initAudio, setVolumes, sfx } from './audio.js';
 import { setAnalyticsEnabled } from './analytics.js';
 import { getProvider, ANIMALS, COLORS, sanitize } from './profile.js';
@@ -50,6 +50,8 @@ function applySettings() {
 applySettings();
 initInput();
 bindTouchControls($('tactil'));
+bindPointerAim($('escena'));
+ui.touchLabels = settings.tactil;
 
 // ---------- Perfil y pantalla «Personaje» ----------
 const ANIMAL_ICON = { gato: '🐱', perro: '🐶', conejo: '🐰', oso: '🐻', rana: '🐸', cerdo: '🐷', zorro: '🦊', pinguino: '🐧' };
@@ -295,6 +297,7 @@ for (const id of ['aj-calidad', 'aj-musica', 'aj-efectos', 'aj-vibracion', 'aj-t
     settings.efectos = Number($('aj-efectos').value);
     settings.vibracion = $('aj-vibracion').checked;
     settings.tactil = $('aj-tactil').checked;
+    ui.touchLabels = settings.tactil;
     settings.analitica = $('aj-analitica').checked;
     applySettings();
   });

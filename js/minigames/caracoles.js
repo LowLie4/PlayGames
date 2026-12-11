@@ -162,7 +162,7 @@ export default {
   name: 'Carrera de caracoles',
   icon: '🐌',
   kind: 'Machacar botones',
-  desc: 'Alterna A y B sin parar para que tu caracol avance. Si repites botón, resbala. Las rachas largas empujan más. ¡Ojo con la cuesta!',
+  desc: 'Alterna [A] y [B] sin parar para que tu caracol avance. Si repites botón, resbala. Las rachas largas empujan más. ¡Ojo con la cuesta!',
   controls: { move: false, a: 'Pie izq.', b: 'Pie der.', tap: 'Alterna los botones A y B', keys: 'Alterna ESPACIO y SHIFT (o J y K)' },
   duration: CA_DURATION,
   showTimer: false,

@@ -151,7 +151,7 @@ export default {
   name: 'Para el reloj',
   icon: '⏱️',
   kind: 'Precisión',
-  desc: 'Un cronómetro gigante corre deprisa: páralo (A) lo más cerca posible del número objetivo. En las últimas rondas el reloj se apaga a mitad de camino… ¡cuenta de cabeza! El más cercano gana más puntos y clavarlo da extra.',
+  desc: 'Un cronómetro gigante corre deprisa: páralo ([A]) lo más cerca posible del número objetivo. En las últimas rondas el reloj se apaga a mitad de camino… ¡cuenta de cabeza! El más cercano gana más puntos y clavarlo da extra.',
   controls: { move: false, a: 'Parar', tap: 'Toca para parar', keys: 'ESPACIO para parar el reloj' },
   duration: MAX_TIME,
   showTimer: false,

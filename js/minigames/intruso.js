@@ -8,14 +8,19 @@ export const IN_TIME = 9;
 export const IN_REVEAL = 1.7;
 export const PH = { FIND: 0, REVEAL: 1 };
 export const ITEMS = ['seta', 'cactus', 'pollito', 'flor'];
-// Diferencias: color (tono), giro, tamaño, detalle (le falta una pieza)
+// Diferencias: color (tono), giro, tamaño, detalle (le falta una pieza).
+// La ronda final es muy difícil (un tono casi igual o una pieza diminuta de menos), da más tiempo y vale el doble.
 const ROUNDS = [
   { g: 3, diffs: ['color'], mag: 1 },
   { g: 4, diffs: ['giro', 'tam'], mag: 1 },
   { g: 4, diffs: ['detalle'], mag: 1 },
   { g: 5, diffs: ['color', 'tam'], mag: 0.55 },
   { g: 5, diffs: ['detalle', 'giro'], mag: 0.6 },
+  { g: 5, diffs: ['color', 'pieza'], mag: 0.2, final: true },
 ];
+export const FINAL_MULT = 2;
+export const IN_TIME_FINAL = 13;
+const findTime = (r) => (r?.final ? IN_TIME_FINAL : IN_TIME);
 export const IN_ROUNDS = ROUNDS.length;
 export const POINTS = [5, 4, 3, 2];
 
@@ -30,6 +35,7 @@ export function intrusoPlan(seed) {
       g: cfg.g, item,
       diff: rng.pick(cfg.diffs),
       mag: cfg.mag,
+      final: !!cfg.final,
       odd: rng.int(0, cfg.g * cfg.g - 1),
       hue: rng.next(), // color base
       sign: rng.chance(0.5) ? 1 : -1,
@@ -51,7 +57,7 @@ export function createSim(seed, pids) {
       sim.phT += dt;
       if (sim.ph === PH.FIND) {
         const pend = pids.some((p) => P[p].active && !P[p].found && !P[p].lock);
-        if (!pend || sim.phT >= IN_TIME) go(PH.REVEAL);
+        if (!pend || sim.phT >= findTime(sim.round)) go(PH.REVEAL);
       } else if (sim.phT >= IN_REVEAL) {
         if (sim.ri + 1 >= plan.length) { sim.done = true; return; }
         sim.ri++;
@@ -67,10 +73,10 @@ export function createSim(seed, pids) {
       const cell = data.cell | 0;
       if (cell === sim.round.odd) {
         p.found = true;
-        p.gained = POINTS[order] ?? 1;
+        p.gained = (POINTS[order] ?? 1) * (sim.round.final ? FINAL_MULT : 1);
         order++;
         p.score += p.gained;
-        p.tie += IN_TIME - sim.phT;
+        p.tie += findTime(sim.round) - sim.phT;
         sim.fx.push({ k: 'found', pid, pts: p.gained });
       } else {
         p.lock = true;
@@ -120,7 +126,8 @@ export function createSim(seed, pids) {
     dropPlayer(pid) { if (P[pid]) P[pid].active = false; },
     hud(pid) {
       const p = P[pid];
-      return `Ronda ${sim.ri + 1}/${plan.length}` + (p ? ` · ${p.score} puntos` : '');
+      const ronda = sim.round.final ? `🔥 Ronda final (puntos ×${FINAL_MULT})` : `Ronda ${sim.ri + 1}/${plan.length}`;
+      return ronda + (p ? ` · ${p.score} puntos` : '');
     },
   };
   function go(ph) {
@@ -136,9 +143,9 @@ export default {
   name: 'El intruso',
   icon: '🔍',
   kind: 'Observación',
-  desc: 'Todos los objetos son iguales… menos uno. Encuéntralo antes que nadie. Si fallas, te quedas sin ronda.',
+  desc: 'Todos los objetos son iguales… menos uno. Encuéntralo antes que nadie. Si fallas, te quedas sin ronda. La ronda final es dificilísima y vale el doble.',
   controls: { move: false, a: '', tap: 'Toca el objeto distinto', keys: 'Flechas/WASD para mover el cursor, ESPACIO para elegir (o haz clic)' },
-  duration: 56,
+  duration: 70,
   showTimer: false,
   resultLabel: (e) => `${e.score} ${e.score === 1 ? 'punto' : 'puntos'}`,
   createSim,

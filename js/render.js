@@ -136,6 +136,16 @@ export class Gfx {
     this.particles = [];
   }
 
+  /** Punto del plano horizontal y = h bajo la posición de pantalla (sx, sy en -1..1), o null. */
+  groundPoint(sx, sy, h = 0) {
+    this._ray ||= new THREE.Raycaster();
+    this._ray.setFromCamera({ x: sx, y: sy }, this.camera);
+    const { origin: o, direction: d } = this._ray.ray;
+    if (Math.abs(d.y) < 1e-4) return null;
+    const k = (h - o.y) / d.y;
+    return k > 0 ? { x: o.x + d.x * k, z: o.z + d.z * k } : null;
+  }
+
   /** Cámara suave hacia una posición/objetivo. */
   setCamera(pos, look, k = 1) {
     this.camPos.lerp(pos, k);

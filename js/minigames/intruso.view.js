@@ -2,16 +2,16 @@
 import { THREE, mat, makeAvatars, animateAnimal, makeLabel } from '../render.js';
 import { PH } from './intruso.js';
 
-const DIFF_TEXT = { color: 'color', giro: 'postura', tam: 'tamaño', detalle: 'detalle' };
+const DIFF_TEXT = { color: 'color', giro: 'postura', tam: 'tamaño', detalle: 'detalle', pieza: 'una pieza diminuta' };
 
-/** Construye un objeto. o = {color, detail: 0 completo | 1 le falta una pieza | 2 le falta más} */
+/** Construye un objeto. detail: 0 completo | 1 le falta una pieza | 2 le falta más | 3 le falta una pieza diminuta */
 function makeItem(kind, color, detail) {
   const g = new THREE.Group();
   const add = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
   if (kind === 0) { // seta
     add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.5, 10), mat('#fff3e0')), 0, 0.25, 0);
     add(new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(color)), 0, 0.45, 0);
-    const spots = detail === 2 ? 0 : detail === 1 ? 2 : 5;
+    const spots = detail === 2 ? 0 : detail === 1 ? 2 : detail === 3 ? 4 : 5;
     for (let i = 0; i < spots; i++) {
       const a = (i / 5) * Math.PI * 2;
       add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), mat('#ffffff')), Math.cos(a) * 0.3, 0.75, Math.sin(a) * 0.3);
@@ -19,20 +19,20 @@ function makeItem(kind, color, detail) {
   } else if (kind === 1) { // cactus
     add(new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.6, 4, 10), mat(color)), 0, 0.5, 0);
     add(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.25, 4, 8), mat(color)), -0.3, 0.6, 0).rotation.z = 0.5;
-    if (detail === 0) add(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.22, 4, 8), mat(color)), 0.3, 0.45, 0).rotation.z = -0.5;
+    if (detail === 0 || detail === 3) add(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.22, 4, 8), mat(color)), 0.3, 0.45, 0).rotation.z = -0.5;
     add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.22, 10), mat('#e07a5f')), 0, 0.1, 0);
-    if (detail !== 2) add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), mat('#f15bb5')), 0, 0.98, 0);
+    if (detail !== 2 && detail !== 3) add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), mat('#f15bb5')), 0, 0.98, 0);
   } else if (kind === 2) { // pollito
     add(new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), mat(color)), 0, 0.38, 0);
     add(new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 6), mat('#ff9a1f')), 0, 0.42, 0.38).rotation.x = Math.PI / 2;
     add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), mat('#24203f')), 0.13, 0.53, 0.3);
-    if (detail !== 2) add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), mat('#24203f')), -0.13, 0.53, 0.3);
+    if (detail !== 2 && detail !== 3) add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), mat('#24203f')), -0.13, 0.53, 0.3);
     if (detail === 0) add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), mat('#ff5a5f')), 0, 0.78, 0).scale.set(1, 1.6, 1);
     add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), mat(color)), 0.36, 0.38, 0).scale.set(0.5, 1, 1.4);
     add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), mat(color)), -0.36, 0.38, 0).scale.set(0.5, 1, 1.4);
   } else { // flor
     add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6), mat('#3f9b47')), 0, 0.25, 0);
-    const petals = detail === 1 ? 5 : 6;
+    const petals = detail === 1 || detail === 3 ? 5 : 6;
     for (let i = 0; i < petals; i++) {
       const a = (i / 6) * Math.PI * 2;
       add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), mat(color)), Math.cos(a) * 0.24, 0.55, Math.sin(a) * 0.24).scale.set(1, 0.4, 1);
@@ -116,7 +116,7 @@ export function createView(ctx) {
     for (let c = 0; c < r.g * r.g; c++) {
       const isOdd = c === r.odd;
       const color = '#' + (isOdd && r.diff === 'color' ? odd : base).getHexString();
-      const detail = isOdd && r.diff === 'detalle' ? (r.mag >= 1 ? 2 : 1) : 0;
+      const detail = !isOdd ? 0 : r.diff === 'detalle' ? (r.mag >= 1 ? 2 : 1) : r.diff === 'pieza' ? 3 : 0;
       const it = makeItem(r.item, color, detail);
       const s = k * (isOdd && r.diff === 'tam' ? 1 - 0.24 * r.mag : 1) * 1.25;
       it.scale.setScalar(s);
@@ -160,7 +160,10 @@ export function createView(ctx) {
     }
     if (sim.ph !== lastPh) {
       lastPh = sim.ph;
-      if (sim.ph === PH.FIND) ctx.ui.prompt(me ? '¿Cuál es distinto?' : '');
+      if (sim.ph === PH.FIND) {
+        if (r.final) { ctx.ui.big('🔥 ¡RONDA FINAL!', '#ff8c42'); ctx.sfx('fanfare'); }
+        ctx.ui.prompt(me ? (r.final ? '🔍 ¡Puntos dobles! Mira con lupa' : '¿Cuál es distinto?') : '');
+      }
       else {
         ctx.ui.prompt(`Era distinto en ${DIFF_TEXT[r.diff]}`);
         goldRing.visible = true;

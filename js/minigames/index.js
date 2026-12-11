@@ -31,6 +31,12 @@ import reloj from './reloj.js';
 import tarta from './tarta.js';
 import subasta from './subasta.js';
 import torre from './torre.js';
+import puertas from './puertas.js';
+import tobogan from './tobogan.js';
+import avalancha from './avalancha.js';
+import pingpong from './pingpong.js';
+import hockey from './hockey.js';
+import tenis from './tenis.js';
 
 export const MINIGAMES = [
   trileros, // 0
@@ -64,6 +70,12 @@ export const MINIGAMES = [
   tarta, // 28
   subasta, // 29
   torre, // 30
+  puertas, // 31
+  tobogan, // 32
+  avalancha, // 33
+  pingpong, // 34
+  hockey, // 35
+  tenis, // 36
 ];
 
 export const TIEBREAK_GAME = 'reflejos';

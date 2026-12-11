@@ -41,7 +41,15 @@ export const ui = {
     void el.offsetWidth;
     el.classList.add('ver');
   },
-  prompt(text) { $('hud-prompt').textContent = text || ''; },
+  prompt(text) { $('hud-prompt').textContent = this.keys(text || ''); },
+  /**
+   * Textos con botones: [A] y [B] salen como ESPACIO y SHIFT con teclado, o como A y B con los
+   * botones táctiles. [CLIC] es «clic» o «toca».
+   */
+  keys(text) {
+    const t = this.touchLabels;
+    return String(text).replace(/\[A\]/g, t ? 'A' : 'ESPACIO').replace(/\[B\]/g, t ? 'B' : 'SHIFT').replace(/\[CLIC\]/g, t ? 'toca' : 'clic');
+  },
   floatEmoji(emoji, color) {
     const el = document.createElement('div');
     el.className = 'flotante';
@@ -111,7 +119,7 @@ export const ui = {
       el.disabled = !!vt.w;
     });
     const n = Object.keys(vt.v).length;
-    $('voto-pie').textContent = vt.w ? '¡Decidido!' : self in vt.v ? `✔ Votado · puedes cambiar de idea (${n} votos)` : `← → y A, o toca una tarjeta · ${n} votos`;
+    $('voto-pie').textContent = vt.w ? '¡Decidido!' : self in vt.v ? `✔ Votado · puedes cambiar de idea (${n} votos)` : this.keys(`← → y [A], o haz [CLIC] en una tarjeta · ${n} votos`);
     if (vt.w) { const bar = $('voto-barra'); bar.style.transition = 'width .3s'; bar.style.width = '0%'; }
   },
 
@@ -141,8 +149,8 @@ export const ui = {
     $('intro-icono').textContent = def.icon;
     $('intro-nombre').textContent = def.name;
     $('intro-tipo').textContent = def.kind || '';
-    $('intro-desc').textContent = def.desc;
-    $('intro-controles').textContent = '🎮 ' + (def.controls?.keys || '') + (def.controls?.tap ? ` · 📱 ${def.controls.tap}` : '');
+    $('intro-desc').textContent = this.keys(def.desc);
+    $('intro-controles').textContent = this.controlsText(def);
     later(() => { cartel.classList.add('visible'); document.body.classList.remove('ruleta-girando'); sfx('go'); }, spin * 1000);
     this._introSpin = spin;
     this._introTotal = Math.max(1, duration - spin);
@@ -164,14 +172,20 @@ export const ui = {
   introReady({ done, total, mine, solo }) {
     const btn = $('intro-listo');
     btn.disabled = mine;
-    btn.innerHTML = mine ? (solo ? '¡Vamos!' : '✔ Esperando a los demás…') : '¡Entendido! <small>(A)</small>';
+    btn.innerHTML = mine ? (solo ? '¡Vamos!' : '✔ Esperando a los demás…') : `¡Entendido! <small>(${this.keys('[A]')})</small>`;
     $('intro-listos').textContent = solo ? '' : `Listos: ${done}/${total}`;
   },
 
   /** Texto de ayuda de un minijuego (descripción y controles). */
   helpHtml(def) {
-    const ctl = (def.controls?.keys || '') + (def.controls?.tap ? ` · 📱 ${def.controls.tap}` : '');
-    return `<b>${esc(def.icon)} ${esc(def.name)}</b><p>${esc(def.desc)}</p><div class="ayuda-controles">🎮 ${esc(ctl)}</div>`;
+    return `<b>${esc(def.icon)} ${esc(def.name)}</b><p>${esc(this.keys(def.desc))}</p><div class="ayuda-controles">${esc(this.controlsText(def))}</div>`;
+  },
+
+  /** Línea de controles: teclado (y ratón) primero; en táctil, la indicación táctil. */
+  controlsText(def) {
+    const c = def.controls || {};
+    if (this.touchLabels && c.tap) return '📱 ' + c.tap;
+    return (c.mouse ? '🖱️ ' : '⌨️ ') + this.keys(c.keys || '');
   },
 
   countdown(seconds = 3, def = null) {
@@ -219,7 +233,7 @@ export const ui = {
       el.textContent = time == null ? '' : Math.ceil(time);
       el.classList.toggle('poco', time != null && time <= 5);
     }
-    if (info !== undefined) $('hud-info').textContent = info;
+    if (info !== undefined) $('hud-info').textContent = this.keys(info ?? '');
     if (scores !== undefined) {
       $('hud-marcador').innerHTML = (scores || []).map((s) => `<li><span class="punto" style="background:${esc(s.color)}"></span>${esc(s.name)}<b>${s.score}</b></li>`).join('');
     }

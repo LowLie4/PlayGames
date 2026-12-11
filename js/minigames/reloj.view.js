@@ -127,7 +127,7 @@ export function createView(ctx) {
     }
     let pr = '';
     if (sim.ph === PH.READY) pr = `Prepárate: ¡para en ${fmt(r.target)}!` + (r.hide ? ' (el reloj se apagará)' : '');
-    else if (sim.ph === PH.RUN) pr = me && me.v < 0 ? (hidden ? '🙈 ¡Cuenta de cabeza! A para parar' : 'A para parar') : '';
+    else if (sim.ph === PH.RUN) pr = me && me.v < 0 ? (hidden ? '🙈 ¡Cuenta de cabeza! [A] para parar' : '[A] para parar') : '';
     else if (me) pr = me.v < 0 ? '¡No paraste!' : `Te quedaste a ${fmt(Math.abs(me.v - r.target))}`;
     if (pr !== lastPrompt) { lastPrompt = pr; ctx.ui.prompt(pr); }
     for (const f of sim.fx) {

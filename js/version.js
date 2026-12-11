@@ -1,8 +1,24 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.9.0';
+export const VERSION = '0.10.0';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.10.0',
+    fecha: '2026-12-11',
+    cambios: [
+      'Seis minijuegos nuevos (ya son 37): tres carreras 3D hacia delante, ping pong, hockey de mesa y tenis por equipos.',
+      'Muro de puertas: cruza 8 muros eligiendo puerta; las de pega te rebotan y quedan marcadas para todos.',
+      'Tobogán: bajas solo a toda velocidad; esquiva rocas y vallas, evita el barro y pisa turbos y rampas.',
+      'Avalancha: sube la cuesta escondiéndote de las bolas de nieve tras los pilares; puedes saltar y empujar.',
+      'Ping pong: liga de 3 rondas en mesas a la vez, cada ronda contra otro rival (o contra la máquina si sois impares).',
+      'Hockey de mesa: torneo por eliminatorias con varias mesas a la vez, a 3 goles con gol de oro.',
+      'Tenis por equipos: muévete hacia donde va a botar la bola; apunta, remata o tira un globo.',
+      'Ratón: en ping pong, hockey y tenis se apunta con el puntero; clic izquierdo y derecho son las acciones.',
+      'Los textos de controles ahora hablan de teclado y ratón (ESPACIO, SHIFT, clic) en vez de botones de mando; en móvil siguen diciendo A, B y toca.',
+      'El intruso tiene una ronda final dificilísima (un tono casi igual o una pieza diminuta de menos) que vale el doble.',
+    ],
+  },
   {
     version: '0.9.0',
     fecha: '2026-12-10',

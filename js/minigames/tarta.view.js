@@ -188,7 +188,7 @@ export function createView(ctx) {
     const me = sim.P[selfPid];
     let pr = '';
     if (sim.ph === PH.READY) pr = `🍰 Córtala en ${r.k} trozos iguales (${r.k - 1} ${r.k - 1 === 1 ? 'corte' : 'cortes'})`;
-    else if (sim.ph === PH.CUT && me) pr = me.cuts.length >= r.k - 1 ? '¡Listo! Esperando a los demás…' : `A para cortar · faltan ${r.k - 1 - me.cuts.length}`;
+    else if (sim.ph === PH.CUT && me) pr = me.cuts.length >= r.k - 1 ? '¡Listo! Esperando a los demás…' : `[A] para cortar · faltan ${r.k - 1 - me.cuts.length}`;
     else if (reveal && me) pr = `Precisión: ${me.acc}%`;
     if (pr !== lastPrompt) { lastPrompt = pr; ctx.ui.prompt(pr); }
     for (const f of sim.fx) {

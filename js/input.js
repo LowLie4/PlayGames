@@ -1,5 +1,6 @@
 // Entrada unificada: teclado, mando (Gamepad API) y controles táctiles en pantalla.
-// Cada fotograma `poll()` devuelve {mx, my, a, b, aPress, bPress, left, right, up, down, aCount, bCount}.
+// Cada fotograma `poll()` devuelve {mx, my, a, b, aPress, bPress, left, right, up, down, aCount, bCount,
+// aim, sx, sy}: aim = el ratón (o el dedo sobre la escena) apunta a (sx, sy) en coordenadas de pantalla -1..1.
 
 const keys = new Set();
 let aCount = 0, bCount = 0;
@@ -8,6 +9,9 @@ let prevDirX = 0, prevDirY = 0;
 // más corto que un fotograma, que importa en los minijuegos de machacar botones.
 let evA = 0, evB = 0, prevPadA = false, prevPadB = false;
 const touch = { mx: 0, my: 0, a: false, b: false };
+// Ratón en los minijuegos que lo usan (controls.mouse): apunta, clic izquierdo = A, derecho = B
+const mouse = { mode: false, on: false, sx: 0, sy: 0, a: false, b: false };
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 let vibrateOn = true;
 
 const KEY_A = ['Space', 'KeyJ', 'Enter', 'NumpadEnter'];
@@ -23,10 +27,32 @@ export function initInput() {
     if (isTyping(e)) return;
     keys.add(e.code);
     if (!e.repeat) { if (KEY_A.includes(e.code)) evA++; else if (KEY_B.includes(e.code)) evB++; }
+    if (MOVE_KEYS.includes(e.code)) mouse.on = false; // si mueves con el teclado, manda el teclado
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
-  addEventListener('blur', () => keys.clear());
+  addEventListener('blur', () => { keys.clear(); mouse.a = mouse.b = false; });
+  addEventListener('pointerup', (e) => { if (e.button === 0) mouse.a = false; if (e.button === 2) mouse.b = false; });
+}
+
+/** Ratón (o dedo) sobre la escena 3D: posición para apuntar y botones como A/B. */
+export function bindPointerAim(el) {
+  const at = (e) => { mouse.sx = (e.clientX / innerWidth) * 2 - 1; mouse.sy = -(e.clientY / innerHeight) * 2 + 1; mouse.on = true; };
+  el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) at(e); });
+  el.addEventListener('pointerdown', (e) => {
+    at(e);
+    if (!mouse.mode || e.pointerType !== 'mouse') return;
+    if (e.button === 0) { evA++; mouse.a = true; }
+    if (e.button === 2) { evB++; mouse.b = true; }
+  });
+  el.addEventListener('contextmenu', (e) => { if (mouse.mode) e.preventDefault(); });
+}
+
+/** Activa el ratón para el minijuego en curso (si su definición lo pide). */
+export function setMouseMode(on) {
+  mouse.mode = !!on;
+  if (!on) mouse.a = mouse.b = false;
+  document.body.classList.toggle('modo-raton', mouse.mode);
 }
 
 const any = (list) => list.some((k) => keys.has(k));
@@ -61,8 +87,9 @@ export function poll() {
   if (touch.mx || touch.my) { mx = touch.mx; my = touch.my; }
   const m = Math.hypot(mx, my);
   if (m > 1) { mx /= m; my /= m; }
-  const a = any(KEY_A) || gp.a || touch.a || evA > 0;
-  const b = any(KEY_B) || gp.b || touch.b || evB > 0;
+  if (gp.mx || gp.my || touch.mx || touch.my) mouse.on = false;
+  const a = any(KEY_A) || gp.a || touch.a || mouse.a || evA > 0;
+  const b = any(KEY_B) || gp.b || touch.b || mouse.b || evB > 0;
   // El mando se lee por flanco; teclado y táctil, por eventos
   const padA = gp.a && !prevPadA, padB = gp.b && !prevPadB;
   prevPadA = gp.a; prevPadB = gp.b;
@@ -77,18 +104,22 @@ export function poll() {
   const dirY = my > 0.5 ? 1 : my < -0.5 ? -1 : 0;
   const up = dirY === -1 && prevDirY !== -1, down = dirY === 1 && prevDirY !== 1;
   prevDirY = dirY;
-  return { mx, my, a, b, aPress, bPress, left, right, up, down, aCount, bCount };
+  return { mx, my, a, b, aPress, bPress, left, right, up, down, aCount, bCount, aim: mouse.mode && mouse.on, sx: mouse.sx, sy: mouse.sy };
 }
 
-/** Empaqueta el input para la red: [mx, my, botones, contA, contB] */
+const r2 = (v) => Math.round((v || 0) * 100) / 100;
+
+/** Empaqueta el input para la red: [mx, my, botones, contA, contB, apunta, tx, tz] (solo crece al final). */
 export function packInput(inp) {
-  return [Math.round(inp.mx * 100) / 100, Math.round(inp.my * 100) / 100, (inp.a ? 1 : 0) | (inp.b ? 2 : 0), inp.aCount, inp.bCount];
+  const out = [r2(inp.mx), r2(inp.my), (inp.a ? 1 : 0) | (inp.b ? 2 : 0), inp.aCount, inp.bCount];
+  if (inp.aim) out.push(1, r2(inp.tx), r2(inp.tz));
+  return out;
 }
 
 /** Convierte input recibido por red en input de simulación, detectando pulsaciones por contador. */
 export function unpackInput(arr, prev) {
-  const [mx = 0, my = 0, bits = 0, ac = 0, bc = 0] = arr || [];
-  const inp = { mx, my, a: !!(bits & 1), b: !!(bits & 2), aPress: prev ? ac > prev.aCount : false, bPress: prev ? bc > prev.bCount : false, aCount: ac, bCount: bc };
+  const [mx = 0, my = 0, bits = 0, ac = 0, bc = 0, aim = 0, tx = 0, tz = 0] = arr || [];
+  const inp = { mx, my, a: !!(bits & 1), b: !!(bits & 2), aPress: prev ? ac > prev.aCount : false, bPress: prev ? bc > prev.bCount : false, aCount: ac, bCount: bc, aim: !!aim, tx, tz };
   return inp;
 }
 

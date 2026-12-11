@@ -17,8 +17,10 @@ En la pantalla de inicio está tu personaje a un lado y el menú al otro; abajo,
 - **Partida con bots** → partida completa sin conexión contra bots.
 - **Práctica** → cualquier minijuego suelto, con 0–7 bots.
 
-Controles: WASD/flechas para moverte, **ESPACIO = A**, **SHIFT = B**. Mando: stick/cruceta, A y B.
-En móvil aparecen un joystick y botones en pantalla (se pueden forzar en Ajustes).
+Controles (pensados para teclado y ratón): WASD/flechas para moverte, **ESPACIO** (acción A) y **SHIFT**
+(acción B). En los juegos de mesa y el tenis también vale el **ratón**: apunta con el puntero, clic izquierdo = A
+y clic derecho = B (si tocas una tecla de movimiento, vuelves al teclado). Los textos del juego dicen ESPACIO,
+SHIFT y clic. También funciona un mando (stick/cruceta, A y B). En móvil aparecen un joystick y botones en pantalla (se pueden forzar en Ajustes).
 
 Antes de cada minijuego sale su **presentación** (qué hay que hacer y los controles) durante hasta 30 s, con
 una barra de tiempo. Pulsa **«¡Entendido!»** (o A) cuando lo hayas leído: si todos los jugadores lo pulsan,
@@ -93,7 +95,7 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 8 | 🎨 Pintura | Territorio | Pinta el suelo pisándolo; chapuzón con A y botes de pintura. Más casillas gana. |
 | 9 | 🥔 Patata bomba | Caos | Pasa la patata tocando a otro antes de que estalle. El último que quede gana. |
 | 10 | 🐑 Cuenta ovejas | Observación | Oleadas de animales mezclados (pastan, van y vienen, se esconden tras arbustos). Cuenta solo la especie pedida; a veces la pregunta es sorpresa. Exacto 5, a uno 3, a dos 2, a tres 1. |
-| 11 | 🔍 El intruso | Observación | Encuentra el objeto distinto (color, postura, tamaño o detalle). Fallar te deja sin ronda. |
+| 11 | 🔍 El intruso | Observación | Encuentra el objeto distinto (color, postura, tamaño o detalle). Fallar te deja sin ronda. La 6.ª ronda es la final: un tono casi igual o una pieza diminuta de menos, más tiempo y puntos dobles. |
 | 12 | 🎈 Globos | Puntería | Mirilla propia: globos normales +1, dorados +3, enfadados −3. |
 | 13 | 🥁 Ritmo | Ritmo | Pulsa al compás cuando la nota llega al tambor: perfecto 3, bien 1, pulsar sin nota −1. |
 | 14 | 🎣 Pesca rápida | Reflejos / timing | Lanza con A; cuando el corcho se hunde, engancha y acierta la barra de tensión. Pez 1, gordo 2, dorado 5, bota 0. |
@@ -113,11 +115,19 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 28 | 🍰 Cortar la tarta | Precisión | Un cuchillo va y viene: corta en 2, 3, 4, 5 trozos iguales (y 3 a toda prisa). Hasta 100 puntos de precisión por ronda. |
 | 29 | 🔨 Subasta relámpago | Estrategia | 6 cajas a subasta con 12 monedas: A +1, B +3; cada puja reinicia la cuenta atrás. Se ve el tipo de caja pero no el premio (¡algunos restan!). Las monedas que sobran puntúan. |
 | 30 | 🏗️ Torre de cajas | Precisión | Por turnos, todos en la misma torre: suelta tu caja desde la grúa. Si el peso de arriba se sale de la caja de abajo, se derrumba. +1, clavada +2; tirar tu caja −1, derribar la torre −3. |
+| 31 | 🚪 Muro de puertas | Carrera | Carrera hacia delante cruzando 8 muros de puertas: unas se abren y otras son de pega y te rebotan (y quedan marcadas para todos). Salto con A. |
+| 32 | 🛝 Tobogán | Carrera | Bajas solo por un tobogán larguísimo: esquiva rocas y vallas (salta con A), evita el barro y pisa los turbos y rampas. |
+| 33 | 🪨 Avalancha | Carrera | Sube la cuesta mientras ruedan bolas de nieve: escóndete tras los pilares, salta las pequeñas (A) y empuja a los demás (B). |
+| 34 | 🏓 Ping pong | Duelo (ratón) | Liga de 3 rondas por mesas, cada ronda contra otro rival (si sois impares, a uno le toca la máquina). Pala con el ratón o ←/→; clic o ESPACIO justo al golpear = remate. |
+| 35 | 🏒 Hockey de mesa | Torneo (ratón) | Eliminatoria por parejas en mesas a la vez: a 3 goles o 30 s (luego gol de oro). El mazo sigue al ratón o a WASD. Campeón arriba del todo. |
+| 36 | 🎾 Tenis por equipos | Equipos (ratón) | Dos equipos en una pista: corre hacia donde va a botar la bola (la marca del suelo avisa) y la raqueta golpea sola. Apunta con el ratón; ESPACIO/clic = remate, SHIFT/clic derecho = globo. |
 
 El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y
 señales salen de la semilla compartida.
 
-Ideas en cartera: rey de la colina, carrera de relevos.
+Las carreras comparten piezas en `js/minigames/carrera.view.js` (pista, meta, cámara de persecución), y el ping
+pong y el hockey en `js/minigames/mesas.js` (liga y cuadro) y `js/minigames/mesa.view.js` (marcador, máquina,
+cámaras). Ideas en cartera: rey de la colina, carrera de relevos.
 
 Si dos jugadores eligen el mismo color, el anfitrión le asigna otro libre al que llega después (en Pintura
 el color es tu territorio).
@@ -162,7 +172,7 @@ js/awards.js          premios graciosos del podio (lógica pura)
 js/cosmetics.js       accesorios y desbloqueos (lógica pura; ids guardados, ¡no renombrar!)
 js/points.js          reparto de puntos y clasificaciones (lógica pura)
 js/rng.js             aleatorio determinista con semilla
-js/input.js           teclado, mando y táctil
+js/input.js           teclado, ratón (apuntar), mando y táctil
 js/render.js          Three.js: escena, partículas, confeti, animales y sus accesorios
 js/showcase.js        escenas de menú, vestidor, vestíbulo y podio
 js/audio.js           efectos y música con WebAudio
@@ -186,6 +196,9 @@ vendor/               three, trystero y fuentes, con sus licencias
 2. `js/minigames/mijuego.view.js`: `createView(ctx)` → `{ update(dt, input, jugando), onTap?, dispose }`.
    `ctx.ui.layer` es la capa DOM del juego por si necesitas controles propios (p. ej. el selector de número
    de Cuenta ovejas); quítalos en `dispose`. `music: false` en la definición apaga la música de fondo.
+   En `controls`, `mouse: '…'` activa el ratón: la vista expone `aimAt(sx, sy)` (normalmente con
+   `gfx.groundPoint`) y la entrada llega con `aim`, `tx`, `tz`. En los textos usa `[A]`, `[B]` y `[CLIC]`:
+   la interfaz los cambia por ESPACIO, SHIFT y clic (o A, B y toca en móvil).
 3. Añádelo **al final** de `MINIGAMES` en `js/minigames/index.js`. Los tests genéricos lo prueban solos.
 
 Piezas reutilizables: `js/minigames/quiz.js` monta un juego de preguntas con opciones (acertar primero da más
