@@ -23,7 +23,7 @@ y clic derecho = B (si tocas una tecla de movimiento, vuelves al teclado). Los t
 SHIFT y clic. También funciona un mando (stick/cruceta, A y B). En móvil aparecen un joystick y botones en pantalla (se pueden forzar en Ajustes).
 
 Antes de cada minijuego sale su **presentación** (qué hay que hacer y los controles) durante hasta 30 s, con
-una barra de tiempo. Pulsa **«¡Entendido!»** (o A) cuando lo hayas leído: si todos los jugadores lo pulsan,
+una barra de tiempo. Pulsa **«¡Entendido!»** (o ESPACIO; funciona en cuanto sale el cartel) cuando lo hayas leído: si todos los jugadores lo pulsan,
 la cuenta atrás empieza antes. Durante la cuenta atrás se vuelve a ver un resumen con los controles, y en pleno
 juego el botón **❔** (arriba a la izquierda) abre otra vez las instrucciones.
 
@@ -50,6 +50,7 @@ los bots votan al azar). Gana el más votado; los empates y la falta de votos se
 🚀 La gran remontada, 🧠 Cerebrito, ⚡ Rayo veloz, 🤸 Atleta olímpico, 🎢 Montaña rusa, 😩 Casi, casi, 📌 Fijo en el
 podio, 🎬 Final de película, 🎈 Salida en falso, 📏 Regularidad suiza, 🏮 Farolillo rojo, ⚔️ Duelo a muerte), como
 mucho 2 por jugador. Se calculan igual en todos los equipos a partir del historial y cuentan en tus estadísticas.
+En el podio, solo el anfitrión tiene el botón «Volver a la sala»; los demás ven que se está esperando a que lo pulse.
 
 ### Personaje y accesorios
 

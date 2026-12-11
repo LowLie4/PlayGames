@@ -20,7 +20,7 @@ import { CHOOSE, cleanPool, matchPreset, fromSaved, presetPool } from './selecti
 import { load } from './storage.js';
 
 export const MAX_PLAYERS = 8;
-const INTRO_MIN = 4; // segundos de presentación antes de poder decir «¡Entendido!» (para no saltarla sin querer)
+const INTRO_MIN = 0.25; // margen tras salir el cartel antes de aceptar «¡Entendido!» (para no saltarlo con una pulsación anterior)
 const SNAP_EVERY = 3; // ticks entre instantáneas (20 Hz)
 const INPUT_EVERY = 2; // ticks entre envíos de input (30 Hz)
 const BOT_NAMES = ['Robotín', 'Tuerca', 'Chip', 'Bip-Bop', 'Voltio', 'Píxel', 'Cacharro', 'Tornillo'];
@@ -498,7 +498,7 @@ export class Game {
   /** El jugador local dice que ya ha leído la presentación (A, B o el botón). */
   markReady() {
     if (this.phase !== PHASE.INTRO || !this.match || this.selfSlot < 0 || this.ready.has(this.selfSlot)) return;
-    if (performance.now() - this.introAt < INTRO_MIN * 1000) return; // la ruleta aún gira
+    if (performance.now() - this.introAt < ((ui._introSpin ?? 0) + INTRO_MIN) * 1000) return; // la ruleta aún gira
     this.ready.add(this.selfSlot);
     sfx('click');
     this.showReady();
@@ -698,7 +698,7 @@ export class Game {
         ui.hud({ title: '', time: null, info: '', scores: [] });
         const ranking = finalRanking(this.match);
         const awards = computeAwards(this.match);
-        ui.final(ranking, players, this.selfSlot, awards);
+        ui.final(ranking, players, this.selfSlot, awards, this.isHost);
         this.showcase.podium(ranking, players);
         sfx('fanfare');
         setTimeout(() => this.gfx.confetti(160), 400);

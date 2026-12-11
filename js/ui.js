@@ -300,8 +300,11 @@ export const ui = {
     }, 2200);
   },
 
-  final(ranking, players, selfSlot, awards = []) {
+  final(ranking, players, selfSlot, awards = [], isHost = true) {
     this.overlay('final');
+    // Solo el anfitrión decide cuándo se vuelve a la sala; los demás esperan
+    $('btn-final-sala').hidden = !isHost;
+    $('final-espera').hidden = isHost;
     const w = players[ranking[0]?.pid];
     $('final-ganador').textContent = w ? `🏆 ¡${w.name} gana! 🏆` : 'Fin de la partida';
     $('final-lista').innerHTML = ranking.map((e) => {

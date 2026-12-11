@@ -1,8 +1,16 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.10.0';
+export const VERSION = '0.10.1';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.10.1',
+    fecha: '2026-12-11',
+    cambios: [
+      'En el podio final, el botón «Volver a la sala» solo le sale al anfitrión; los demás ven «Esperando a que el anfitrión vuelva a la sala…».',
+      '«¡Entendido!» en la presentación del minijuego responde en cuanto aparece el cartel (antes no hacía caso hasta pasados unos segundos).',
+    ],
+  },
   {
     version: '0.10.0',
     fecha: '2026-12-11',

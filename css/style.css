@@ -386,3 +386,4 @@ input[type=range] { padding: 0; }
 .subasta-panel.prisa .sp-tiempo i { background: #ff5a5f; }
 /* Minijuegos con ratón: puntero de mira sobre la escena */
 .modo-raton #escena { cursor: crosshair; }
+.final-espera { align-self: center; font-weight: 700; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); padding: 8px 12px; }
