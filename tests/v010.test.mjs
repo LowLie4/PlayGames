@@ -7,7 +7,7 @@ import { packInput, unpackInput } from '../js/input.js';
 import { CPU, leaguePairs, bracketOrder, bracketRound, bracketRounds } from '../js/minigames/mesas.js';
 import { puertasPlan, doorAt, DOOR } from '../js/minigames/puertas.js';
 import tenis, { aimShot, moveBall, makeTeams, NET_H, HL, HW } from '../js/minigames/tenis.js';
-import pingpong from '../js/minigames/pingpong.js';
+import pingpong, { PP_TO, PP_PAUSE, PP_CAP, STAGE, OVER } from '../js/minigames/pingpong.js';
 import hockey from '../js/minigames/hockey.js';
 import intruso, { intrusoPlan, IN_ROUNDS, FINAL_MULT, POINTS } from '../js/minigames/intruso.js';
 
@@ -116,4 +116,27 @@ test('intruso: la ronda final es difícil y da puntos dobles', () => {
   assert.equal(sim.P[1].score, POINTS[0] * FINAL_MULT);
   run(sim, 30);
   assert.ok(sim.done);
+});
+
+// ---------- Ping pong ----------
+test('ping pong: cada ronda es un partido a 3 tantos y la ronda espera a todas las mesas', () => {
+  const sim = pingpong.createSim(5, [0, 1, 2, 3]);
+  run(sim, PP_PAUSE + 0.1);
+  assert.equal(sim.stage, STAGE.PLAY);
+  const [t0, t1] = sim.tables;
+  t1.wait = 1e9; // la mesa 1 no saca: así solo la decide el tiempo
+  // Forzamos tantos en la mesa 0: quien llega a 3 gana el partido
+  t0.sa = PP_TO - 1;
+  Object.assign(t0, { wait: 0, bx: 5, bz: 1.1, vx: 0, vz: 1 }); // sale fuera por un lado: tanto para a
+  run(sim, 0.3);
+  assert.equal(t0.over, OVER.A);
+  assert.equal(sim.P[t0.a].wins, 1);
+  assert.equal(sim.round, 0, 'la otra mesa sigue jugando');
+  // Al tiempo límite se decide la otra mesa (o punto de oro si van empatados)
+  t1.sa = 1; t1.sb = 0;
+  const a1 = t1.a;
+  run(sim, PP_CAP - 0.2);
+  assert.equal(sim.P[a1].wins, 1, 'gana quien iba delante');
+  assert.equal(sim.round, 1);
+  assert.equal(sim.stage, STAGE.PAUSE);
 });

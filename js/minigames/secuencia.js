@@ -1,5 +1,6 @@
 // SECUENCIA — memoriza la serie de luces y sonidos y repítela. Cada ronda es un paso más larga.
-// Un fallo y quedas fuera. Gana quien acierte más pasos (a igualdad, quien fue más rápido).
+// Un fallo te deja sin el resto de esa ronda, pero en la siguiente vuelves a jugar.
+// Cada paso acertado da 1 punto y completar la serie, SQ_BONUS más. A igualdad, gana quien fue más rápido.
 import { makeRng, mixSeed } from '../rng.js';
 import { rankEntries } from '../points.js';
 import { r3, syncTime } from './common.js';
@@ -7,6 +8,7 @@ import { r3, syncTime } from './common.js';
 export const SQ_ROUNDS = 7;
 export const SQ_START = 3; // largo de la primera serie
 export const SQ_RESULT = 1.3;
+export const SQ_BONUS = 2; // extra por completar la serie de una ronda
 export const PH = { SHOW: 0, INPUT: 1, RESULT: 2 };
 
 /** Duración de cada luz y tiempo para responder en una ronda. */
@@ -55,10 +57,11 @@ export function createSim(seed, pids) {
           go(PH.RESULT);
         }
       } else if (sim.ph === PH.RESULT && sim.phT >= SQ_RESULT) {
-        const alive = pids.filter((p) => P[p].active && !P[p].out);
+        const alive = pids.filter((p) => P[p].active);
         if (alive.length === 0 || sim.ri + 1 >= SQ_ROUNDS) { sim.done = true; return; }
         sim.ri++;
-        for (const pid of pids) Object.assign(P[pid], { prog: 0, done: false, botNext: 0 });
+        // Ronda nueva: quien falló vuelve a jugar
+        for (const pid of pids) Object.assign(P[pid], { prog: 0, done: false, out: false, botNext: 0 });
         go(PH.SHOW);
       }
     },
@@ -70,7 +73,7 @@ export function createSim(seed, pids) {
       if (pad === seq[p.prog]) {
         p.prog++; p.score++;
         sim.fx.push({ k: 'ok', pid, pad });
-        if (p.prog >= sim.len) { p.done = true; p.time += sim.phT; sim.fx.push({ k: 'round', pid }); }
+        if (p.prog >= sim.len) { p.done = true; p.score += SQ_BONUS; p.time += sim.phT; sim.fx.push({ k: 'round', pid }); }
       } else {
         p.out = true; p.time += sim.phT;
         sim.fx.push({ k: 'fail', pid, pad });
@@ -89,7 +92,7 @@ export function createSim(seed, pids) {
       const [h, rows] = s;
       syncTime(sim, h[0]);
       if (h[2] !== sim.ri || h[3] !== sim.ph) {
-        if (h[2] !== sim.ri) for (const pid of pids) Object.assign(P[pid], { prog: 0, done: false });
+        if (h[2] !== sim.ri) for (const pid of pids) Object.assign(P[pid], { prog: 0, done: false, out: false });
         sim.ri = h[2]; sim.ph = h[3];
         sim.fx.push({ k: 'phase', ph: sim.ph });
       }
@@ -123,7 +126,7 @@ export function createSim(seed, pids) {
       const p = P[pid];
       const base = `Ronda ${sim.ri + 1}/${SQ_ROUNDS} · serie de ${sim.len}`;
       if (!p) return base;
-      return base + (p.out ? ' · ❌ fuera' : ` · ${p.score} aciertos`);
+      return base + (p.out ? ` · ❌ fallaste esta ronda · ${p.score} puntos` : ` · ${p.score} puntos`);
     },
   };
   function go(ph) {
@@ -139,11 +142,11 @@ export default {
   name: 'Secuencia',
   icon: '🎹',
   kind: 'Memoria',
-  desc: 'Mira el orden en que se encienden los cuatro pulsadores y repítelo. Cada ronda la serie crece. ¡Un fallo y fuera!',
+  desc: 'Mira el orden en que se encienden los cuatro pulsadores y repítelo. Cada ronda la serie crece. Cada acierto suma y completar la serie da +2. Si fallas, pierdes esa ronda pero vuelves en la siguiente.',
   controls: { move: false, a: '', tap: 'Toca los pulsadores', keys: 'Flechas ↑ → ↓ ← (o WASD, o clic) para pulsar' },
   duration: 70,
   showTimer: false,
-  resultLabel: (e) => `${e.score} ${e.score === 1 ? 'paso' : 'pasos'}`,
+  resultLabel: (e) => `${e.score} ${e.score === 1 ? 'punto' : 'puntos'}`,
   createSim,
   loadView: () => import('./secuencia.view.js'),
 };

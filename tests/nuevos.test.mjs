@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TICK } from '../js/minigames/common.js';
-import secuencia, { PH as SQ, SQ_START, litAt, showTime } from '../js/minigames/secuencia.js';
+import secuencia, { PH as SQ, SQ_START, SQ_BONUS, litAt, showTime } from '../js/minigames/secuencia.js';
 import lluvia, { LL_LIVES } from '../js/minigames/lluvia.js';
 import pintura, { cellOf, PI_SPLASH_CD } from '../js/minigames/pintura.js';
 import patata from '../js/minigames/patata.js';
@@ -13,7 +13,7 @@ import ritmo, { judge } from '../js/minigames/ritmo.js';
 
 const run = (sim, secs, inputs = {}) => { for (let i = 0; i < secs / TICK && !sim.done; i++) { sim.step(TICK, inputs); sim.fx.length = 0; } };
 
-test('secuencia: la muestra enciende cada paso una vez y un fallo te elimina', () => {
+test('secuencia: la muestra enciende cada paso una vez y un fallo te quita solo esa ronda', () => {
   const sim = secuencia.createSim(3, [0, 1]);
   const seen = new Set();
   for (let t = 0; t < showTime(0); t += 0.01) { const k = litAt(0, t); if (k >= 0) seen.add(k); }
@@ -21,11 +21,14 @@ test('secuencia: la muestra enciende cada paso una vez y un fallo te elimina', (
   run(sim, showTime(0) + 0.05);
   assert.equal(sim.ph, SQ.INPUT);
   for (let i = 0; i < SQ_START; i++) sim.action(0, { k: 'in', ri: 0, pad: sim.seq[i] });
-  assert.ok(sim.P[0].done && sim.P[0].score === SQ_START);
+  assert.ok(sim.P[0].done && sim.P[0].score === SQ_START + SQ_BONUS);
   sim.action(1, { k: 'in', ri: 0, pad: (sim.seq[0] + 1) % 4 });
   assert.ok(sim.P[1].out);
   sim.action(1, { k: 'in', ri: 0, pad: sim.seq[0] }); // ya no cuenta
   assert.equal(sim.P[1].score, 0);
+  run(sim, 6);
+  assert.equal(sim.ri, 1);
+  assert.ok(!sim.P[1].out, 'en la ronda siguiente vuelve a jugar');
 });
 
 test('lluvia: quien está bajo un impacto pierde una vida y queda invulnerable un rato', () => {

@@ -91,7 +91,7 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 3 | ⚡ Reflejos | Reflejos | Pulsa al ver el verde; adelantarse penaliza; señales trampa. Menos milisegundos gana. **Es el desempate** (3 rondas). |
 | 4 | 🟨 Baldosas | Habilidad | Si te quedas quieto, la baldosa se agrieta y cae; salta los huecos. Último en pie gana. |
 | 5 | 🪙 Monedas | Habilidad | Recoge monedas (gemas = 3); embiste para que los demás suelten las suyas. |
-| 6 | 🎹 Secuencia | Memoria | Repite la serie de cuatro pulsadores; cada ronda crece. Un fallo y fuera. |
+| 6 | 🎹 Secuencia | Memoria | Repite la serie de cuatro pulsadores; cada ronda crece. Cada acierto suma y completar la serie da +2; si fallas pierdes esa ronda, pero vuelves en la siguiente. |
 | 7 | 🍉 Lluvia de cosas | Esquivar | Caen sandías, yunques y rocas; sus sombras avisan. Dos vidas; aguanta más que nadie. |
 | 8 | 🎨 Pintura | Territorio | Pinta el suelo pisándolo; chapuzón con A y botes de pintura. Más casillas gana. |
 | 9 | 🥔 Patata bomba | Caos | Pasa la patata tocando a otro antes de que estalle. El último que quede gana. |
@@ -106,7 +106,7 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 18 | 🔦 Linterna | Exploración | Laberinto a oscuras con linterna: coge las llaves que destellan (doradas 3). El destello deslumbra a quien tengas delante. |
 | 19 | 🐌 Carrera de caracoles | Machacar botones | Alterna A y B; repetir botón resbala. Las rachas empujan más; cuesta a mitad. Por orden de llegada. |
 | 20 | 🃏 Parejas | Memoria | Por turnos: levanta dos cartas; si son pareja te la llevas y repites, si no pasa el turno (10 s por jugada). Tablero de 20 cartas (24 con 4 o más jugadores); la dorada vale 3. |
-| 21 | 🚀 Aterrizaje | Habilidad | Motor (A) y empuje lateral con combustible limitado. Suave, centrado y rápido = más puntos. Viento en rondas 2 y 3. |
+| 21 | 🚀 Aterrizaje | Habilidad | Motor (A) y empuje lateral con combustible limitado. Suave, centrado y rápido = más puntos. 5 rondas: la plataforma se estrecha y desde la 2.ª sopla viento, cada vez más fuerte. |
 | 22 | 🪢 Comba gigante | Ritmo | Dos animales dan a la cuerda: salta (A) cuando pasa por el suelo. Cada vez más rápida, con pausas trampa y cambios de sentido. Tres vidas; gana quien más salta. |
 | 23 | 🛒 Carrera de carretillas | Equipo | Por parejas: uno dirige (←/→) y el otro empuja alternando A y B. Conos que te paran y barro que frena. Si sois impares, uno va solo. |
 | 24 | 🪓 Esquiva el péndulo | Esquivar | Cruza un pasillo con 9 hachas que se balancean cada vez más rápido. Un golpe te echa atrás; pasar «por los pelos» desempata. |
@@ -119,7 +119,7 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 31 | 🚪 Muro de puertas | Carrera | Carrera hacia delante cruzando 8 muros de puertas: unas se abren y otras son de pega y te rebotan (y quedan marcadas para todos). Salto con A. |
 | 32 | 🛝 Tobogán | Carrera | Bajas solo por un tobogán larguísimo: esquiva rocas y vallas (salta con A), evita el barro y pisa los turbos y rampas. |
 | 33 | 🪨 Avalancha | Carrera | Sube la cuesta mientras ruedan bolas de nieve: escóndete tras los pilares, salta las pequeñas (A) y empuja a los demás (B). |
-| 34 | 🏓 Ping pong | Duelo (ratón) | Liga de 3 rondas por mesas, cada ronda contra otro rival (si sois impares, a uno le toca la máquina). Pala con el ratón o ←/→; clic o ESPACIO justo al golpear = remate. |
+| 34 | 🏓 Ping pong | Duelo (ratón) | Liga de 3 rondas por mesas, cada ronda un partido a 3 tantos contra otro rival (si sois impares, a uno le toca la máquina). A los 40 s gana quien vaya delante; empatados, punto de oro. Cuentan las victorias y luego los tantos. Pala con el ratón o ←/→; clic o ESPACIO justo al golpear = remate. |
 | 35 | 🏒 Hockey de mesa | Torneo (ratón) | Eliminatoria por parejas en mesas a la vez: a 3 goles o 30 s (luego gol de oro). El mazo sigue al ratón o a WASD. Campeón arriba del todo. |
 | 36 | 🎾 Tenis por equipos | Equipos (ratón) | Dos equipos en una pista: corre hacia donde va a botar la bola (la marca del suelo avisa) y la raqueta golpea sola. Apunta con el ratón; ESPACIO/clic = remate, SHIFT/clic derecho = globo. |
 

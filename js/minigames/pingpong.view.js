@@ -1,7 +1,7 @@
 // Vista del Ping pong: varias mesas azules en fila en un gimnasio, cada una con su red, sus palas y su
 // marcador. Ves tu mesa desde detrás de tu pala; quien no juega ve todas desde arriba.
 import { THREE, mat, makeAvatars, animateAnimal } from '../render.js';
-import { TW, TL, PADDLE_Z, PW, BR, phaseAt } from './pingpong.js';
+import { TW, TL, PADDLE_Z, PW, BR, OVER, PP_TO } from './pingpong.js';
 import { CPU, TABLE_GAP } from './mesas.js';
 import { scoreSprite, cpuAvatar, tableCamera, overviewCamera } from './mesa.view.js';
 
@@ -81,19 +81,20 @@ export function createView(ctx) {
   function update(dt) {
     time += dt;
     if (hint > 0) { hint -= dt; if (hint <= 0) ctx.ui.prompt(''); }
-    const ph = phaseAt(sim.t);
+    const ph = { r: sim.round, play: sim.playing };
     if (ph.r !== lastRound && lastRound >= 0 && me) {
       const tb = sim.tables[me.table];
       const rival = me.side ? tb.a : tb.b;
       ctx.ui.big(`Ronda ${ph.r + 1}: ${rival === CPU ? '🤖 la máquina' : players[rival]?.name ?? '?'}`, '#ffd23f');
       ctx.sfx('go');
+      ctx.ui.prompt('');
       first = true;
     }
     lastRound = ph.r;
     sim.tables.forEach((tb, i) => {
       const v = tables[i];
       const on = tb.a != null;
-      v.ball.visible = v.shadow.visible = on && (tb.wait <= 0 || ph.play);
+      v.ball.visible = v.shadow.visible = on && !tb.over && (tb.wait <= 0 || ph.play);
       const h = tb.wait > 0 ? TOP + 0.35 : ballHeight(tb.bz, tb.vz);
       v.ball.position.set(tb.x + tb.bx, h, tb.bz);
       v.shadow.position.set(tb.x + tb.bx, Math.abs(tb.bx) <= TW && Math.abs(tb.bz) <= TL ? TOP + 0.004 : 0.01, tb.bz);
@@ -148,6 +149,14 @@ export function createView(ctx) {
         ctx.sfx(mine ? 'coin' : 'bad');
         if (mine) ctx.ui.big(e.why === 'fuera' ? '¡Fuera! +1' : '¡Tanto! +1', '#3ec300');
       }
+      if (e.k === 'match' && near) {
+        const won = e.pid === selfPid;
+        if (e.over === OVER.DRAW) { ctx.ui.big('Empate', '#ffd23f'); ctx.sfx('bonk'); }
+        else { ctx.ui.big(won ? '🏆 ¡Partido ganado!' : 'Partido perdido', won ? '#3ec300' : '#ff5a5f'); ctx.sfx(won ? 'fanfare' : 'bad'); }
+        ctx.ui.prompt('Esperando a que acaben las otras mesas…'); hint = 0;
+      }
+      if (e.k === 'gold' && near) { ctx.ui.big('⚡ ¡Punto de oro!', '#ffd23f'); ctx.sfx('whoosh'); }
+
     }
     sim.fx.length = 0;
   }

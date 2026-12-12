@@ -1,11 +1,13 @@
 // ATERRIZAJE — cada uno baja su cohete en su carril: A enciende el motor (gasta combustible) y
 // izquierda/derecha lo mueven de lado. Hay que posarse en la plataforma despacio: cuanto más
-// suave, centrado y rápido, más puntos. Tres rondas; en la 2 y la 3 sopla el viento.
+// suave, centrado y rápido, más puntos. Cinco rondas; desde la 2 sopla el viento, cada vez más fuerte.
 import { makeRng, mixSeed } from '../rng.js';
 import { rankEntries } from '../points.js';
 import { clamp, syncTime, r3 } from './common.js';
 
-export const AT_ROUNDS = 3;
+export const AT_ROUNDS = 5;
+const HALF = [1.05, 0.9, 0.8, 0.7, 0.6]; // medio ancho de la plataforma en cada ronda
+const WIND = [0, 1, 1.3, 1.5, 1.8]; // fuerza del viento en cada ronda
 export const AT_FLY_MAX = 16;
 export const AT_SHOW = 2.6;
 export const AT_LANE = 5.5;
@@ -20,9 +22,9 @@ export function aterrizajePlan(seed) {
   const rng = makeRng(mixSeed(seed, 'aterrizaje'));
   return Array.from({ length: AT_ROUNDS }, (_, ri) => ({
     pad: r3(rng.range(-1.6, 1.6)),
-    half: [1.05, 0.85, 0.7][ri],
+    half: HALF[ri],
     x0: r3(rng.range(-1.8, 1.8)),
-    wind: ri === 0 ? 0 : r3(rng.range(0.7, 1.3) * (ri === 1 ? 1 : 1.5) * (rng.chance(0.5) ? 1 : -1)),
+    wind: ri === 0 ? 0 : r3(rng.range(0.7, 1.3) * WIND[ri] * (rng.chance(0.5) ? 1 : -1)),
     wph: r3(rng.range(0, 6.28)),
   }));
 }
@@ -194,7 +196,7 @@ export default {
   kind: 'Habilidad',
   desc: 'Baja tu cohete y pósate en la plataforma: mantén [A] para frenar con el motor (gasta combustible) y muévete de lado. Más suave, más centrado y más rápido = más puntos. ¡Cuidado con el viento!',
   controls: { move: true, a: 'Motor', keys: 'Mantén ESPACIO para el motor, ←/→ para moverte de lado' },
-  duration: 58,
+  duration: 95,
   showTimer: false,
   resultLabel: (e) => `${e.score} ${e.score === 1 ? 'punto' : 'puntos'}`,
   createSim,

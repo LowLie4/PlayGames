@@ -1,8 +1,17 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.10.1';
+export const VERSION = '0.10.2';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.10.2',
+    fecha: '2026-12-12',
+    cambios: [
+      'Secuencia: si fallas, solo pierdes esa ronda; en la siguiente vuelves a jugar. Cada acierto suma 1 y completar la serie, +2.',
+      'Aterrizaje: ahora son 5 rondas, con la plataforma cada vez más estrecha y el viento cada vez más fuerte.',
+      'Ping pong: cada ronda es un partido a 3 tantos (ya no se corta por tiempo a mitad de partido). Si se alarga, a los 40 s gana quien vaya delante, y si van empatados, punto de oro. La liga la gana quien más partidos gane.',
+    ],
+  },
   {
     version: '0.10.1',
     fecha: '2026-12-11',

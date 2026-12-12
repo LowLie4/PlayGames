@@ -125,7 +125,7 @@ export function createView(ctx) {
     }
     for (const f of sim.fx) {
       if (f.k === 'ok') { if (f.pid === selfPid) flash(f.pad); else tags[f.pid].hop = 1; }
-      if (f.k === 'round' && f.pid === selfPid) { ctx.sfx('good'); ctx.ui.big('¡BIEN!', '#3ec300'); }
+      if (f.k === 'round' && f.pid === selfPid) { ctx.sfx('good'); ctx.ui.big('¡BIEN! +2', '#3ec300'); }
       if (f.k === 'fail' || f.k === 'late') {
         const a = avatars[f.pid];
         gfx.burst(a.position.clone().setY(1.2), '#ff5a5f', 10, 4);
@@ -133,7 +133,7 @@ export function createView(ctx) {
           if (f.pad >= 0) pads[f.pad].glow = 0.6;
           ctx.sfx('bad'); gfx.shake(0.3); ctx.rumble(160, 0.8);
           ctx.ui.big(f.k === 'late' ? '¡TIEMPO!' : '¡FALLO!', '#ff5a5f');
-          ctx.ui.prompt('👀 Estás fuera — mira a los demás');
+          ctx.ui.prompt('👀 Pierdes esta ronda — en la siguiente vuelves a jugar');
         }
       }
     }

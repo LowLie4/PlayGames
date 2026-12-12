@@ -147,8 +147,11 @@ test('parejas: el invitado reproduce turno y cartas desde la instantánea', () =
 test('aterrizaje: plan con viento solo desde la segunda ronda y plataformas cada vez más estrechas', () => {
   const plan = aterrizajePlan(9);
   assert.equal(plan[0].wind, 0);
-  assert.ok(plan[1].wind !== 0 && plan[2].wind !== 0);
-  assert.ok(plan[0].half > plan[1].half && plan[1].half > plan[2].half);
+  assert.equal(plan.length, 5);
+  for (let i = 1; i < plan.length; i++) {
+    assert.ok(plan[i].wind !== 0);
+    assert.ok(plan[i - 1].half > plan[i].half);
+  }
   assert.equal(landPoints(ST.CRASH, 1, 0, 1, 3), 0);
   assert.equal(landPoints(ST.OFF, 1, 3, 1, 3), 1);
   assert.ok(landPoints(ST.LANDED, 0.2, 0, 1, 3) > landPoints(ST.LANDED, 2.4, 0.9, 1, 12));
