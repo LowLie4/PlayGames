@@ -157,6 +157,13 @@ export default ({init, subscribe, announce}) => {
           connect: () => connectPeer(peer, peerId, relayId),
           close: () => disconnectPeer(peer, peerId)
         })
+        // PARCHE PartyGames: si nuestra respuesta no llega a conectar, cerramos la conexión
+        // (antes se quedaba abierta para siempre y se acumulaban).
+        setTimeout(() => {
+          if (connectedPeers[peerId] !== peer) {
+            peer.destroy()
+          }
+        }, offerTtl)
 
         let plainOffer
 
@@ -283,7 +290,8 @@ export default ({init, subscribe, announce}) => {
         delete occupiedRooms[appId][roomId]
         announceTimeouts.forEach(clearTimeout)
         unsubFns.forEach(async f => (await f)())
-        clearInterval(offerCleanupTimer)
+        // PARCHE PartyGames: no paramos la limpieza de la reserva de ofertas al salir de una sala;
+        // es común a todas las salas y, si se para, ya no se vuelve a poner en marcha.
       }
     ))
   }

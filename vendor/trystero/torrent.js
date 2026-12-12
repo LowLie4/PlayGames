@@ -111,6 +111,16 @@ export const joinRoom = strategy({
 
   subscribe: (client, rootTopic, _, onMessage, getOffers) => {
     const {url} = client
+    // PARCHE PartyGames: las ofertas que nadie contesta nunca se cerraban y cada anuncio abría 10
+    // RTCPeerConnection nuevas, hasta llegar al límite del navegador («Cannot create so many
+    // PeerConnections»). Guardamos las dos últimas tandas y cerramos las anteriores sin usar.
+    const generations = []
+    const dropUnused = list =>
+      list?.forEach(o => {
+        if (!o.used) {
+          o.peer.destroy()
+        }
+      })
 
     const announce = async () => {
       const offers = fromEntries(
@@ -119,6 +129,11 @@ export const joinRoom = strategy({
           peerAndOffer
         ])
       )
+
+      generations.push(Object.values(offers))
+      while (generations.length > 2) {
+        dropUnused(generations.shift())
+      }
 
       msgHandlers[client.url][rootTopic] = data => {
         if (data.offer) {
@@ -137,6 +152,7 @@ export const joinRoom = strategy({
           const offer = offers[data.offer_id]
 
           if (offer) {
+            offer.used = true
             onMessage(rootTopic, {
               answer: data.answer,
               peerId: data.peer_id,
@@ -163,6 +179,7 @@ export const joinRoom = strategy({
     announce()
 
     return () => {
+      generations.splice(0).forEach(dropUnused)
       clearInterval(announceIntervals[url][rootTopic])
       delete msgHandlers[url][rootTopic]
       delete announceFns[url][rootTopic]

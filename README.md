@@ -137,6 +137,8 @@ el color es tu territorio).
 
 - **Three.js 0.160** con módulos ES nativos y `importmap`. **Sin compilación** ni npm en el cliente.
 - **Trystero 0.21.8** (WebRTC P2P, señalización por trackers públicos de BitTorrent), vendorizado en `vendor/trystero/`.
+  Lleva un parche propio (marcado con «PARCHE PartyGames» en `strategy.js` y `torrent.js`) que cierra las ofertas
+  de conexión que nadie contesta; sin él, tras unos minutos se llegaba al límite de RTCPeerConnection del navegador.
 - Fuentes **Bungee**, **Lilita One** y **Nunito** (SIL OFL 1.1) en `vendor/fonts/`.
 - Sonido 100 % sintetizado con WebAudio. Sin archivos de audio.
 - Física propia simple a 60 Hz con paso fijo (`MAX_DT = 1/30`).

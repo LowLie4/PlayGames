@@ -1,8 +1,15 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.10.2';
+export const VERSION = '0.10.3';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.10.3',
+    fecha: '2026-12-12',
+    cambios: [
+      'Arreglado: tras un rato con la sala abierta, el navegador daba el error «Cannot create so many PeerConnections» y dejaba de conectar. La librería P2P abría conexiones nuevas en cada aviso a los trackers y nunca cerraba las que nadie usaba; ahora se cierran.',
+    ],
+  },
   {
     version: '0.10.2',
     fecha: '2026-12-12',
