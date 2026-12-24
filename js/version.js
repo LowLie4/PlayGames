@@ -15,6 +15,7 @@ export const CHANGELOG = [
       'Cálculo relámpago: resuelve la cuenta de la pizarra antes que nadie eligiendo entre cuatro respuestas (con trampas de prioridad de operaciones); la última pregunta vale doble.',
       'Relevos: carrera por equipos con vallas; alterna ← → para correr, salta con ESPACIO y coge el testigo dentro de la zona amarilla (¡sin adelantarte!).',
       'Arreglado: con los controles táctiles activados, tocar la pantalla ya funciona en Tiro al plato y en los juegos que se juegan tocando.',
+      'Arreglado: un error al limpiar la escena entre minijuegos con objetos de varios materiales.',
     ],
   },
   {

@@ -125,7 +125,9 @@ export class Gfx {
     this.world.traverse((o) => {
       if (o.isMesh || o.isLine) {
         o.geometry?.dispose();
-        if (o.material && !o.material.userData.shared && ![...mats.values()].includes(o.material)) o.material.dispose?.();
+        // Una malla puede llevar un material o una lista de materiales (uno por cara)
+        const list = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+        for (const m of list) if (m && !m.userData?.shared && ![...mats.values()].includes(m)) m.dispose?.();
       }
       if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); }
     });
