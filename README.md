@@ -122,13 +122,19 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 34 | 🏓 Ping pong | Duelo (ratón) | Liga de 3 rondas por mesas, cada ronda un partido a 3 tantos contra otro rival (si sois impares, a uno le toca la máquina). A los 40 s gana quien vaya delante; empatados, punto de oro. Cuentan las victorias y luego los tantos. Pala con el ratón o ←/→; clic o ESPACIO justo al golpear = remate. |
 | 35 | 🏒 Hockey de mesa | Torneo (ratón) | Eliminatoria por parejas en mesas a la vez: a 3 goles o 30 s (luego gol de oro). El mazo sigue al ratón o a WASD. Campeón arriba del todo. |
 | 36 | 🎾 Tenis por equipos | Equipos (ratón) | Dos equipos en una pista: corre hacia donde va a botar la bola (la marca del suelo avisa) y la raqueta golpea sola. Apunta con el ratón; ESPACIO/clic = remate, SHIFT/clic derecho = globo. |
+| 37 | 👑 Rey de la colina | Caos físico | Todos en una colina: quien está solo en la cima dorada suma 1 punto por segundo; si compartís la cima, casi nada. La ladera resbala, la cima se encoge y con ESPACIO embistes. |
+| 38 | ⛵ Barco que se hunde | Caos físico | El barco se escora hacia donde hay más peso (y con las olas). Si se inclina demasiado, los de ese lado caen al agua; por los costados no hay barandilla. Empuja con ESPACIO. El último a bordo gana. |
+| 39 | 🎯 Tiro al plato | Puntería (ratón) | Las lanzadoras disparan platos de arcilla en parábola (cada vez más dobles). Apunta con el ratón (o WASD) y haz clic/ESPACIO: normal +1, dorado +3, los rojos con mecha restan 2. El primer acierto se lo lleva; recarga de 0,35 s. |
+| 40 | ✏️ Dibuja la forma | Precisión (ratón) | Sale una figura en la pizarra y todos la repasan a la vez (mantén clic, o WASD + ESPACIO). Nota 0–100 por cobertura y precisión; garabatear no puntúa. 5 rondas; en las dos últimas la guía desaparece: ¡de memoria! |
+| 41 | 🪢 Tira y afloja | Equipos | Dos equipos tiran de una cuerda sobre el barro: solo cuenta pulsar ESPACIO (o clic) al ritmo del tambor; fuera de ritmo tropiezas. Al mejor de 3 rondas, con el tambor cada vez más rápido. El equipo pequeño no sale perjudicado. |
+| 42 | 🗺️ Mapa a ciegas | Memoria | El camino seguro brilla unos segundos y luego se apaga: crúzalo de memoria saltando de baldosa en baldosa. Pisar una trampa te tira y vuelves a la salida (y queda marcada en rojo para todos). 3 rondas con mapas cada vez más grandes; llegar antes da 5/3/2/1. |
 
 El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y
 señales salen de la semilla compartida.
 
 Las carreras comparten piezas en `js/minigames/carrera.view.js` (pista, meta, cámara de persecución), y el ping
 pong y el hockey en `js/minigames/mesas.js` (liga y cuadro) y `js/minigames/mesa.view.js` (marcador, máquina,
-cámaras). Ideas en cartera: rey de la colina, carrera de relevos.
+cámaras). Ideas en cartera: carrera de relevos, suelo de lava, guerra de almohadas.
 
 Si dos jugadores eligen el mismo color, el anfitrión le asigna otro libre al que llega después (en Pintura
 el color es tu territorio).

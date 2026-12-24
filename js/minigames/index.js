@@ -37,6 +37,12 @@ import avalancha from './avalancha.js';
 import pingpong from './pingpong.js';
 import hockey from './hockey.js';
 import tenis from './tenis.js';
+import reycolina from './reycolina.js';
+import barco from './barco.js';
+import tiroplato from './tiroplato.js';
+import dibuja from './dibuja.js';
+import tiraafloja from './tiraafloja.js';
+import mapaciegas from './mapaciegas.js';
 
 export const MINIGAMES = [
   trileros, // 0
@@ -76,6 +82,12 @@ export const MINIGAMES = [
   pingpong, // 34
   hockey, // 35
   tenis, // 36
+  reycolina, // 37
+  barco, // 38
+  tiroplato, // 39
+  dibuja, // 40
+  tiraafloja, // 41
+  mapaciegas, // 42
 ];
 
 export const TIEBREAK_GAME = 'reflejos';

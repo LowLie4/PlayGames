@@ -1,8 +1,21 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.10.3';
+export const VERSION = '0.11.0';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.11.0',
+    fecha: '2026-12-24',
+    cambios: [
+      'Seis minijuegos nuevos (ya son 43): Rey de la colina, Barco que se hunde, Tiro al plato, Dibuja la forma, Tira y afloja y Mapa a ciegas.',
+      'Rey de la colina: quédate solo en la cima dorada para sumar puntos; la ladera resbala, la cima se encoge y puedes embestir.',
+      'Barco que se hunde: el barco se escora hacia donde hay más peso; si se inclina demasiado, los de ese lado caen al agua. El último a bordo gana.',
+      'Tiro al plato: las lanzadoras disparan platos de arcilla; apunta con el ratón y rómpelos (dorados +3). ¡Cuidado con los rojos, que restan 2!',
+      'Dibuja la forma: repasa la figura de la pizarra con el ratón (nota de 0 a 100 según lo parecida que quede); en las dos últimas rondas hay que dibujarla de memoria.',
+      'Tira y afloja: dos equipos tiran de una cuerda sobre un charco de barro; solo cuenta pulsar al ritmo del tambor, que acelera en cada ronda (al mejor de 3).',
+      'Mapa a ciegas: memoriza el camino seguro mientras brilla y crúzalo a oscuras saltando de baldosa en baldosa; las trampas que alguien pisa quedan marcadas para todos.',
+    ],
+  },
   {
     version: '0.10.3',
     fecha: '2026-12-12',
