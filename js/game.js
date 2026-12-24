@@ -730,7 +730,7 @@ export class Game {
       cur.view = mod.createView({
         gfx: this.gfx, sim, players: this.players, selfPid: pids.includes(this.selfSlot) ? this.selfSlot : -1,
         sendAction: (data) => this.sendAction(data),
-        ui: { prompt: (t) => ui.prompt(t), big: (t, c) => ui.big(t, c), toast: (t) => ui.toast(t), layer: document.getElementById('pantalla-juego') },
+        ui: { prompt: (t) => ui.prompt(t), big: (t, c) => ui.big(t, c), toast: (t) => ui.toast(t), layer: document.getElementById('pantalla-juego'), get touchLabels() { return ui.touchLabels; } },
         sfx, rumble,
       });
     }).catch((e) => { console.error('No se pudo cargar la vista', e); ui.toast('Error cargando el minijuego'); });

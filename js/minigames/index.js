@@ -43,6 +43,12 @@ import tiroplato from './tiroplato.js';
 import dibuja from './dibuja.js';
 import tiraafloja from './tiraafloja.js';
 import mapaciegas from './mapaciegas.js';
+import suelocolor from './suelocolor.js';
+import imanes from './imanes.js';
+import farol from './farol.js';
+import puzle from './puzle.js';
+import calculo from './calculo.js';
+import relevos from './relevos.js';
 
 export const MINIGAMES = [
   trileros, // 0
@@ -88,6 +94,12 @@ export const MINIGAMES = [
   dibuja, // 40
   tiraafloja, // 41
   mapaciegas, // 42
+  suelocolor, // 43
+  imanes, // 44
+  farol, // 45
+  puzle, // 46
+  calculo, // 47
+  relevos, // 48
 ];
 
 export const TIEBREAK_GAME = 'reflejos';

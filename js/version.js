@@ -1,8 +1,22 @@
 // Versión del juego y registro de cambios (en español, lo más reciente primero).
-export const VERSION = '0.11.0';
+export const VERSION = '0.12.0';
 export const GAME_NAME = 'PartyGames';
 
 export const CHANGELOG = [
+  {
+    version: '0.12.0',
+    fecha: '2026-12-24',
+    cambios: [
+      'Seis minijuegos nuevos (ya son 49): Suelo de colores, Imanes, El farol, Puzle exprés, Cálculo relámpago y Relevos.',
+      'Suelo de colores: se anuncia un color y hay que subirse a una baldosa de ese color antes de que las demás se hundan; cada ronda, menos baldosas y menos tiempo.',
+      'Imanes: cada jugador es un imán; cambia de polo para repeler o atraer a los demás y échalos de una plataforma que se encoge.',
+      'El farol: por turnos, uno sabe qué hay en los tres cofres y anuncia dónde está el tesoro; los demás deciden si se lo creen. ¡Abrir la bomba resta!',
+      'Puzle exprés: la misma imagen desordenada para todos; intercambia piezas con el ratón (clic-clic o arrastrando) y termina antes que nadie. Primero 3×3 y luego 4×4.',
+      'Cálculo relámpago: resuelve la cuenta de la pizarra antes que nadie eligiendo entre cuatro respuestas (con trampas de prioridad de operaciones); la última pregunta vale doble.',
+      'Relevos: carrera por equipos con vallas; alterna ← → para correr, salta con ESPACIO y coge el testigo dentro de la zona amarilla (¡sin adelantarte!).',
+      'Arreglado: con los controles táctiles activados, tocar la pantalla ya funciona en Tiro al plato y en los juegos que se juegan tocando.',
+    ],
+  },
   {
     version: '0.11.0',
     fecha: '2026-12-24',

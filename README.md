@@ -128,13 +128,19 @@ se juega un **desempate** rápido solo entre los empatados (hasta 3 veces; despu
 | 40 | ✏️ Dibuja la forma | Precisión (ratón) | Sale una figura en la pizarra y todos la repasan a la vez (mantén clic, o WASD + ESPACIO). Nota 0–100 por cobertura y precisión; garabatear no puntúa. 5 rondas; en las dos últimas la guía desaparece: ¡de memoria! |
 | 41 | 🪢 Tira y afloja | Equipos | Dos equipos tiran de una cuerda sobre el barro: solo cuenta pulsar ESPACIO (o clic) al ritmo del tambor; fuera de ritmo tropiezas. Al mejor de 3 rondas, con el tambor cada vez más rápido. El equipo pequeño no sale perjudicado. |
 | 42 | 🗺️ Mapa a ciegas | Memoria | El camino seguro brilla unos segundos y luego se apaga: crúzalo de memoria saltando de baldosa en baldosa. Pisar una trampa te tira y vuelves a la salida (y queda marcada en rojo para todos). 3 rondas con mapas cada vez más grandes; llegar antes da 5/3/2/1. |
+| 43 | 🟦 Suelo de colores | Caos físico | Se anuncia un color y tienes unos segundos para subirte a una baldosa de ese color: las demás se hunden y quien esté encima cae al vacío. Cada ronda hay menos baldosas buenas y menos tiempo; empuja con ESPACIO. El último en pie gana. |
+| 44 | 🧲 Imanes | Caos físico | Eres un imán sobre una plataforma flotante: con ESPACIO cambias de polo (iguales se repelen, distintos se atraen) y el cambio da un latigazo a los que tienes cerca. Echa a los demás al vacío; la plataforma se encoge. Puntos por aguantar y +2 por cada caída que provoques. |
+| 45 | 🎭 El farol | Engaño | Por turnos, uno es el cajero: ve qué hay en los 3 cofres (💰 +3, 🪙 +1, 💣 −2) y anuncia dónde está el tesoro… diciendo la verdad o no. Los demás eligen a la vez qué cofre abren y se llevan lo que haya; el cajero gana por cada uno que abre la bomba o la moneda. |
+| 46 | 🧩 Puzle exprés | Rapidez (ratón) | Todos tenéis la misma imagen desordenada: ponla bien intercambiando piezas (clic en una y clic en otra, o arrastra; también WASD + ESPACIO). Primero un 3×3 y luego un 4×4, con miniatura de ayuda. Terminar antes da 5/3/2/1. |
+| 47 | ➗ Cálculo relámpago | Cabeza | Sale una cuenta en la pizarra y cuatro respuestas (flechas, 1-4 o clic). Acertar da 1 punto y los tres más rápidos +3/+2/+1; fallar resta 1. Las cuentas se complican (prioridad de operaciones, paréntesis) y la última vale doble. |
+| 48 | 🏃 Relevos | Equipos | Carrera de relevos con vallas: con el testigo, alterna ← → para correr y salta con ESPACIO. El siguiente pulsa ESPACIO cuando su compañero entra en la zona amarilla (cerca de la línea es relevo perfecto); si se adelanta, tropieza. Mismos tramos para los dos equipos: en el pequeño alguien repite. |
 
 El número es su posición en el registro `MINIGAMES`, que solo crece al final. Todos los circuitos, mezclas y
 señales salen de la semilla compartida.
 
 Las carreras comparten piezas en `js/minigames/carrera.view.js` (pista, meta, cámara de persecución), y el ping
 pong y el hockey en `js/minigames/mesas.js` (liga y cuadro) y `js/minigames/mesa.view.js` (marcador, máquina,
-cámaras). Ideas en cartera: carrera de relevos, suelo de lava, guerra de almohadas.
+cámaras). Ideas en cartera: escondite de cajas, malabares, pinta tu muro.
 
 Si dos jugadores eligen el mismo color, el anfitrión le asigna otro libre al que llega después (en Pintura
 el color es tu territorio).
